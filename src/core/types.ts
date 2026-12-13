@@ -75,12 +75,7 @@ export interface OFProject {
 	completedTaskCount: number;
 }
 
-export interface OFProjectCompact {
-	id: string;
-	name: string;
-	status: string;
-	taskCount: number;
-}
+export type OFProjectCompact = Pick<OFProject, "id" | "name" | "status" | "taskCount">;
 
 // ── Tag ─────────────────────────────────────────────────────────────────────
 
@@ -162,9 +157,14 @@ export interface TaskCreateOptions {
 	repeatMethod?: string;
 }
 
-export interface TaskUpdateOptions {
-	id?: string;
+/** The `{ query, id }` pair that selects a task or project. */
+export interface TaskRefOptions {
 	query?: string;
+	id?: string;
+}
+
+/** Mutation fields shared by task update, bulk update and inbox processing. */
+interface TaskFields {
 	name?: string;
 	note?: string;
 	noteAppend?: string;
@@ -185,111 +185,30 @@ export interface TaskUpdateOptions {
 	incomplete?: boolean;
 }
 
-export interface TaskNotificationListOptions {
-	query?: string;
-	id?: string;
-}
+export interface TaskUpdateOptions extends TaskRefOptions, TaskFields {}
 
-export interface TaskNotificationAddOptions {
-	query?: string;
-	id?: string;
+export type TaskNotificationListOptions = TaskRefOptions;
+
+export interface TaskNotificationAddOptions extends TaskRefOptions {
 	kind: "absolute" | "due-relative";
 	at?: string;
 	offsetSeconds?: number;
 	repeatSeconds?: number;
 }
 
-export interface TaskNotificationUpdateOptions {
-	query?: string;
-	id?: string;
+export interface TaskNotificationUpdateOptions extends TaskRefOptions {
 	notificationId: string;
 	at?: string;
 	offsetSeconds?: number;
 	repeatSeconds?: number | "clear";
 }
 
-export interface TaskNotificationDeleteOptions {
-	query?: string;
-	id?: string;
+export interface TaskNotificationDeleteOptions extends TaskRefOptions {
 	notificationId: string;
 }
 
-export interface TaskNotificationClearOptions {
-	query?: string;
-	id?: string;
+export interface TaskNotificationClearOptions extends TaskRefOptions {
 	confirm?: boolean;
-}
-
-// ── Task context & subtask trees (AI verbs) ─────────────────────────────────
-
-/** A task with its existing subtree, completed children included. */
-export interface ContextNode extends OFTask {
-	children: ContextNode[];
-}
-
-export interface TaskContextSibling {
-	id: string;
-	name: string;
-	completed: boolean;
-}
-
-/** Payload of the `task.context` op: everything a prompt needs about one task. */
-export interface TaskContext {
-	task: OFTask;
-	/** Parent chain, nearest first; a project's invisible root task is excluded. */
-	ancestors: OFTask[];
-	project: OFProject | null;
-	children: ContextNode[];
-	/** Other tasks in the same container (parent task, project, or inbox). */
-	siblings: TaskContextSibling[];
-	/** Every tag name in the database. */
-	tags: string[];
-}
-
-export interface TaskContextOptions {
-	query?: string;
-	id?: string;
-	searchCompleted?: boolean;
-}
-
-/** One task to create in `task.createTree`; `parentKey` names an earlier item. */
-export interface PlanTaskInput {
-	key: string;
-	parentKey: string | null;
-	name: string;
-	note?: string;
-	estimate?: number | null;
-	tags?: string[];
-	flag?: boolean;
-	sequential?: boolean;
-	due?: string | null;
-	defer?: string | null;
-}
-
-export interface CreateTreeOptions {
-	/** Nest the tree under this task. Mutually exclusive with projectId. */
-	parentId?: string;
-	/** Create the tree at the top level of this project. */
-	projectId?: string;
-	/** Set the target's own sequential flag before creating children. */
-	sequential?: boolean;
-	tasks: PlanTaskInput[];
-}
-
-export interface CreateTreeItem {
-	key: string;
-	ok: boolean;
-	id?: string;
-	name: string;
-	error?: string;
-	warnings?: string[];
-}
-
-export interface CreateTreeResult {
-	parent: { id: string; name: string; project: string };
-	created: CreateTreeItem[];
-	/** Problems applying properties to the target itself. */
-	warnings: string[];
 }
 
 // ── Project mutation options ────────────────────────────────────────────────
@@ -303,9 +222,7 @@ export interface ProjectCreateOptions {
 	flag?: boolean;
 }
 
-export interface ProjectUpdateOptions {
-	query?: string;
-	id?: string;
+export interface ProjectUpdateOptions extends TaskRefOptions {
 	name?: string;
 	note?: string;
 	noteAppend?: string;
@@ -319,25 +236,8 @@ export interface ProjectUpdateOptions {
 
 // ── Inbox processing ────────────────────────────────────────────────────────
 
-export interface InboxProcessOptions {
+export interface InboxProcessOptions extends Omit<TaskFields, "incomplete"> {
 	id: string;
-	name?: string;
-	note?: string;
-	noteAppend?: string;
-	project?: string;
-	tags?: string[];
-	removeTags?: string[];
-	due?: string | "clear";
-	defer?: string | "clear";
-	planned?: string | "clear";
-	estimate?: number | "clear";
-	flag?: boolean;
-	unflag?: boolean;
-	sequential?: boolean;
-	parallel?: boolean;
-	repeat?: string | "clear";
-	repeatMethod?: string;
-	complete?: boolean;
 	delete?: boolean;
 	dryRun?: boolean;
 	confirm?: boolean;
@@ -353,28 +253,24 @@ export interface TaskListOptions {
 	includeNotifications?: boolean;
 }
 
-export interface ProjectListOptions {
+interface ListBase {
 	search?: string;
+	count?: boolean;
+	limit?: number;
+}
+
+export interface ProjectListOptions extends ListBase {
 	status?: string;
 	folder?: string;
-	count?: boolean;
 	full?: boolean;
 	activeOnly?: boolean;
-	limit?: number;
 }
 
-export interface TagListOptions {
-	search?: string;
-	count?: boolean;
+export interface TagListOptions extends ListBase {
 	activeOnly?: boolean;
-	limit?: number;
 }
 
-export interface FolderListOptions {
-	search?: string;
-	count?: boolean;
-	limit?: number;
-}
+export type FolderListOptions = ListBase;
 
 // ── Forecast ────────────────────────────────────────────────────────────────
 
@@ -474,41 +370,11 @@ export interface StatsResult {
 
 // ── Bulk operations ─────────────────────────────────────────────────────────
 
-export interface BulkCreateInput {
-	name: string;
-	note?: string;
-	due?: string;
-	defer?: string;
-	planned?: string;
-	flag?: boolean;
-	estimate?: number;
-	project?: string;
-	sequential?: boolean;
-	repeat?: string;
-	repeatMethod?: string;
-	tags?: string[];
-}
+export type BulkCreateInput = Omit<TaskCreateOptions, "parent" | "parentId">;
 
-export interface BulkUpdateInput {
+export interface BulkUpdateInput extends Omit<TaskFields, "estimate"> {
 	id: string;
-	name?: string;
-	note?: string;
-	noteAppend?: string;
-	due?: string;
-	defer?: string;
-	planned?: string;
-	flag?: boolean;
-	unflag?: boolean;
 	estimate?: number;
-	tags?: string[];
-	removeTags?: string[];
-	project?: string;
-	sequential?: boolean;
-	parallel?: boolean;
-	repeat?: string;
-	repeatMethod?: string;
-	complete?: boolean;
-	incomplete?: boolean;
 }
 
 export interface BulkResult {
@@ -531,6 +397,21 @@ export interface CollectedTask {
 	tags: string[];
 	estimated_minutes: number | null;
 	note: string;
+}
+
+/** Payload of `task.notification.add` and `task.notification.update`. */
+export interface NotificationResult {
+	taskId: string;
+	taskName: string;
+	notification: OFTaskNotification;
+	notifications: OFTaskNotification[];
+}
+
+/** Payload of `task.delete` and `project.delete`. */
+export interface DeleteResult {
+	id: string;
+	name: string;
+	action: string;
 }
 
 // ── Client interface ────────────────────────────────────────────────────────
@@ -573,30 +454,18 @@ export interface OmniFocusClient {
 	deleteTask(
 		query: string,
 		opts?: { id?: string; confirm?: boolean },
-	): Promise<BridgeResponse<{ id: string; name: string; action: string }>>;
-	getTaskContext(opts: TaskContextOptions): Promise<BridgeResponse<TaskContext>>;
-	createTaskTree(opts: CreateTreeOptions): Promise<BridgeResponse<CreateTreeResult>>;
+	): Promise<BridgeResponse<DeleteResult>>;
 	listTaskNotifications(
 		opts: TaskNotificationListOptions,
 	): Promise<
 		BridgeResponse<{ taskId: string; taskName: string; notifications: OFTaskNotification[] }>
 	>;
-	addTaskNotification(opts: TaskNotificationAddOptions): Promise<
-		BridgeResponse<{
-			taskId: string;
-			taskName: string;
-			notification: OFTaskNotification;
-			notifications: OFTaskNotification[];
-		}>
-	>;
-	updateTaskNotification(opts: TaskNotificationUpdateOptions): Promise<
-		BridgeResponse<{
-			taskId: string;
-			taskName: string;
-			notification: OFTaskNotification;
-			notifications: OFTaskNotification[];
-		}>
-	>;
+	addTaskNotification(
+		opts: TaskNotificationAddOptions,
+	): Promise<BridgeResponse<NotificationResult>>;
+	updateTaskNotification(
+		opts: TaskNotificationUpdateOptions,
+	): Promise<BridgeResponse<NotificationResult>>;
 	deleteTaskNotification(opts: TaskNotificationDeleteOptions): Promise<
 		BridgeResponse<{
 			taskId: string;
@@ -636,7 +505,7 @@ export interface OmniFocusClient {
 	deleteProject(
 		query: string,
 		opts?: { id?: string; confirm?: boolean },
-	): Promise<BridgeResponse<{ id: string; name: string; action: string }>>;
+	): Promise<BridgeResponse<DeleteResult>>;
 
 	// Tags
 	createTag(name: string): Promise<BridgeResponse<{ id: string; name: string }>>;

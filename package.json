@@ -41,14 +41,15 @@
 	"scripts": {
 		"dev": "bun run src/index.ts",
 		"test": "bun test",
-		"check": "bun x biome check src/ test/",
-		"format": "bun x biome format --write src/ test/",
-		"lint": "bun x biome lint src/ test/",
+		"check": "bun x biome check src/ test/ scripts/",
+		"format": "bun x biome format --write src/ test/ scripts/",
 		"typecheck": "bun x tsc --noEmit",
+		"verify": "bun run check && bun run typecheck && bun test",
+		"bench": "bun run scripts/bench.ts",
+		"test:live": "bun run scripts/live-smoke.ts",
 		"build": "bun build --compile src/index.ts --outfile of"
 	},
 	"dependencies": {
-		"@openrouter/sdk": "1.2.100",
 		"commander": "^13.1.0",
 		"yocto-spinner": "^1.2.2"
 	},

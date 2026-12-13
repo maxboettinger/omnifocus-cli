@@ -25,7 +25,7 @@ import type { OmniFocusClient } from "../types.js";
 import { type TerminalStream, isInteractive } from "./terminal.js";
 
 /** Minimal shape yocto-spinner needs from a stream (a TTY WriteStream satisfies it). */
-export interface ProgressStream extends TerminalStream {
+interface ProgressStream extends TerminalStream {
 	write(chunk: string): boolean;
 	columns?: number;
 	cursorTo?(x: number, y?: number): boolean;
@@ -33,19 +33,12 @@ export interface ProgressStream extends TerminalStream {
 	clearLine?(dir: -1 | 0 | 1): boolean;
 }
 
-export type ProgressLabels = Partial<Record<keyof OmniFocusClient, string>>;
+type ProgressLabels = Partial<Record<keyof OmniFocusClient, string>>;
 
-export interface ProgressOptions {
-	/** Stream to draw on. Defaults to stderr so stdout stays clean data. */
-	stream?: ProgressStream;
-	/** Per-op labels; merged over the built-in defaults. */
-	labels?: ProgressLabels;
-}
-
-export const DEFAULT_PROGRESS_LABEL = "Talking to OmniFocus…";
+const DEFAULT_PROGRESS_LABEL = "Talking to OmniFocus…";
 
 /** Labels for ops whose wait is long enough to deserve a specific message. */
-export const PROGRESS_LABELS: ProgressLabels = {
+const PROGRESS_LABELS: ProgressLabels = {
 	forecast: "Building forecast…",
 	review: "Gathering projects for review…",
 	stats: "Computing statistics…",
@@ -60,8 +53,6 @@ export const PROGRESS_LABELS: ProgressLabels = {
 	listTags: "Loading tags…",
 	listFolders: "Loading folders…",
 	listTasksByTag: "Loading tagged tasks…",
-	getTaskContext: "Gathering task context…",
-	createTaskTree: "Creating subtasks…",
 };
 
 let progressEnabled = false;
@@ -69,10 +60,6 @@ let progressEnabled = false;
 /** Allow progress chrome. Called by the program once it knows output is human-mode. */
 export function setProgressEnabled(enabled: boolean): void {
 	progressEnabled = enabled;
-}
-
-export function isProgressEnabled(): boolean {
-	return progressEnabled;
 }
 
 interface ActiveSpinner {
@@ -85,39 +72,29 @@ async function startSpinner(text: string, stream: ProgressStream): Promise<Activ
 	return yoctoSpinner({ text, stream: stream as unknown as Writable }).start();
 }
 
-/**
- * Run `fn` with a spinner showing `label` while it is in flight, when both
- * gates allow it; otherwise just run it. The spinner is cleared (never
- * persisted) on both success and failure — the caller's own output or error
- * is the result the user should see. This is the one primitive behind
- * `withProgress` and behind any other long wait (e.g. a model call).
- */
-export async function withSpinner<T>(
-	label: string,
-	fn: () => Promise<T>,
-	stream: ProgressStream = process.stderr,
-): Promise<T> {
-	if (!progressEnabled || !isInteractive(stream)) return fn();
-	const spinner = await startSpinner(label, stream);
-	try {
-		return await fn();
-	} finally {
-		spinner.stop();
-	}
-}
-
 /** Wrap a client so every method shows a spinner while it runs, when allowed. */
-export function withProgress(client: OmniFocusClient, opts: ProgressOptions = {}): OmniFocusClient {
+export function withProgress(
+	client: OmniFocusClient,
+	opts: { stream?: ProgressStream } = {},
+): OmniFocusClient {
 	const stream = opts.stream ?? process.stderr;
-	const labels: ProgressLabels = { ...PROGRESS_LABELS, ...opts.labels };
 
 	return new Proxy(client, {
 		get(target, prop, receiver) {
 			const value = Reflect.get(target, prop, receiver);
 			if (typeof value !== "function") return value;
 			const method = value as (...args: unknown[]) => Promise<unknown>;
-			const label = labels[prop as keyof OmniFocusClient] ?? DEFAULT_PROGRESS_LABEL;
-			return (...args: unknown[]) => withSpinner(label, () => method.apply(target, args), stream);
+			const label = PROGRESS_LABELS[prop as keyof OmniFocusClient] ?? DEFAULT_PROGRESS_LABEL;
+			return async (...args: unknown[]) => {
+				if (!progressEnabled || !isInteractive(stream)) return method.apply(target, args);
+				// The spinner is cleared (never persisted) on success and failure.
+				const spinner = await startSpinner(label, stream);
+				try {
+					return await method.apply(target, args);
+				} finally {
+					spinner.stop();
+				}
+			};
 		},
 	});
 }

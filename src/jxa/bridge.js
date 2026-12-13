@@ -17,16 +17,23 @@ function fail(message, extra) {
     return JSON.stringify(r);
 }
 
+function failFrom(r) { return fail(r.error, r.candidates ? { candidates: r.candidates } : {}); }
+
+function safe(fn, fallback) { try { return fn(); } catch(e) { return fallback; } }
+
+function iso(date) { return date ? date.toISOString() : null; }
+
+/** How many of the batch-read `flags` are `value` (true or false). */
+function countOf(flags, value) {
+    var n = 0;
+    for (var i = 0; i < flags.length; i++) { if (!!flags[i] === value) n++; }
+    return n;
+}
+
 function parseDate(str) {
     if (!str) throw new Error("Date string required");
-    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(str)) {
-        var parts = str.split('T'), d = parts[0].split('-').map(Number), t = parts[1].split(':').map(Number);
-        return new Date(d[0], d[1] - 1, d[2], t[0], t[1]);
-    }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-        var d = str.split('-').map(Number);
-        return new Date(d[0], d[1] - 1, d[2]);
-    }
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(str);
+    if (m) return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
     var parsed = new Date(str);
     if (isNaN(parsed.getTime())) throw new Error("Invalid date: " + str);
     return parsed;
@@ -143,50 +150,53 @@ function normalizeProjectStatus(status) {
 
 // ── Entity lookup ───────────────────────────────────────────────────────────
 
+/** First element of `spec` whose name passes `test`, from one batch name read. */
+function firstNamed(spec, test) {
+    var items = spec(), names = spec.name();
+    for (var i = 0; i < items.length; i++) { if (test(names[i])) return items[i]; }
+    return null;
+}
+
 function findTag(doc, name) {
-    var tags = doc.flattenedTags();
-    for (var i = 0; i < tags.length; i++) {
-        if (tags[i].name() === name) return tags[i];
-    }
-    return null;
+    return firstNamed(doc.flattenedTags, function(n) { return n === name; });
 }
 
-function findExistingTag(doc, name) {
-    var exact = findTag(doc, name);
-    if (exact) return { tag: exact };
-    var lower = name.toLowerCase(), tags = doc.flattenedTags(), matches = [];
-    for (var i = 0; i < tags.length; i++) {
-        if (tags[i].name().toLowerCase().indexOf(lower) !== -1) matches.push(tags[i]);
+// Exact name, then case-insensitive substring; more than one hit is an error.
+// The hit comes back under the key `kind`: { tag } or { project }.
+function matchByName(spec, name, kind) {
+    var items = spec(), names = spec.name(), hit = {};
+    for (var e = 0; e < items.length; e++) { if (names[e] === name) { hit[kind] = items[e]; return hit; } }
+    var lower = name.toLowerCase(), matches = [], matchNames = [];
+    for (var i = 0; i < items.length; i++) {
+        if (names[i].toLowerCase().indexOf(lower) !== -1) { matches.push(items[i]); matchNames.push(names[i]); }
     }
-    if (matches.length === 1) return { tag: matches[0] };
-    if (matches.length > 1) return { error: "Ambiguous: " + matches.length + " tags match \"" + name + "\"", candidates: matches.slice(0, 10).map(function(t) { return t.name(); }) };
-    return { error: "Tag not found: \"" + name + "\"" };
+    if (matches.length === 1) { hit[kind] = matches[0]; return hit; }
+    if (matches.length > 1) return { error: "Ambiguous: " + matches.length + " " + kind + "s match \"" + name + "\"", candidates: matchNames.slice(0, 10) };
+    return { error: kind.charAt(0).toUpperCase() + kind.slice(1) + " not found: \"" + name + "\"" };
 }
 
-function findExistingProject(doc, name, opts) {
-    opts = opts || {};
-    var projects = opts.folder ? opts.folder.flattenedProjects() : doc.flattenedProjects();
-    for (var i = 0; i < projects.length; i++) {
-        if (projects[i].name() === name) return { project: projects[i] };
-    }
-    var lower = name.toLowerCase(), matches = [];
-    for (var j = 0; j < projects.length; j++) {
-        if (projects[j].name().toLowerCase().indexOf(lower) !== -1) matches.push(projects[j]);
-    }
-    if (matches.length === 1) return { project: matches[0] };
-    if (matches.length > 1) return { error: "Ambiguous: " + matches.length + " projects match \"" + name + "\"", candidates: matches.slice(0, 10).map(function(p) { return p.name(); }) };
-    return { error: "Project not found: \"" + name + "\"" };
+function findExistingTag(doc, name) { return matchByName(doc.flattenedTags, name, "tag"); }
+
+function findExistingProject(doc, name) { return matchByName(doc.flattenedProjects, name, "project"); }
+
+/** The project `p.id` or `p.query` names: { project } or { error, candidates }. */
+function findProject(doc, p) {
+    if (!p.id) return findExistingProject(doc, p.query);
+    var projects = doc.flattenedProjects();
+    for (var i = 0; i < projects.length; i++) { if (projects[i].id() === p.id) return { project: projects[i] }; }
+    return { error: "Project not found with ID: " + p.id };
 }
 
-function findProjectExact(doc, name, opts) {
-    opts = opts || {};
+/** First folder whose name contains `name`, ignoring case. */
+function findFolderLike(doc, name) {
+    var lower = name.toLowerCase();
+    return firstNamed(doc.flattenedFolders, function(n) { return n.toLowerCase().indexOf(lower) !== -1; });
+}
+
+function findProjectExact(doc, name) {
     if (!name) return null;
-    var projects = opts.folder ? opts.folder.flattenedProjects() : doc.flattenedProjects();
     var target = name.toLowerCase();
-    for (var i = 0; i < projects.length; i++) {
-        if (projects[i].name().toLowerCase() === target) return projects[i];
-    }
-    return null;
+    return firstNamed(doc.flattenedProjects, function(n) { return n.toLowerCase() === target; });
 }
 
 function findTaskById(doc, id) {
@@ -199,115 +209,162 @@ function findTaskByQuery(doc, query, opts) {
     var searchCompleted = opts.searchCompleted || false;
     var byId = findTaskById(doc, query);
     if (byId) return { task: byId };
-    try {
-        var exact = doc.flattenedTasks.whose({ name: query })(), filtered = [];
-        for (var i = 0; i < exact.length; i++) {
-            var c = exact[i].completed();
-            if (searchCompleted ? c : !c) filtered.push(exact[i]);
-        }
-        if (filtered.length === 1) return { task: filtered[0] };
-        if (filtered.length > 1) return { error: "Ambiguous: " + filtered.length + " tasks match \"" + query + "\"", candidates: fmtCandidates(filtered) };
-    } catch(e) {}
-    try {
-        var sub = doc.flattenedTasks.whose({ name: { _contains: query } })(), filteredSub = [];
-        for (var j = 0; j < sub.length; j++) {
-            var c2 = sub[j].completed();
-            if (searchCompleted ? c2 : !c2) filteredSub.push(sub[j]);
-        }
-        if (filteredSub.length === 1) return { task: filteredSub[0] };
-        if (filteredSub.length > 1) return { error: "Ambiguous: " + filteredSub.length + " tasks contain \"" + query + "\"", candidates: fmtCandidates(filteredSub) };
-    } catch(e) {}
+    var tiers = [{ name: query, verb: "match" }, { name: { _contains: query }, verb: "contain" }];
+    for (var t = 0; t < tiers.length; t++) {
+        try {
+            var hits = doc.flattenedTasks.whose({ name: tiers[t].name })(), filtered = [];
+            for (var i = 0; i < hits.length; i++) {
+                if (!!hits[i].completed() === !!searchCompleted) filtered.push(hits[i]);
+            }
+            if (filtered.length === 1) return { task: filtered[0] };
+            if (filtered.length > 1) return { error: "Ambiguous: " + filtered.length + " tasks " + tiers[t].verb + " \"" + query + "\"", candidates: fmtCandidates(filtered) };
+        } catch(e) {}
+    }
     return { error: "Task not found: \"" + query + "\"" };
+}
+
+function projectNameOf(task) {
+    return safe(function() { var p = task.containingProject(); return p ? p.name() : null; }, null);
+}
+
+function tagNamesOf(item) {
+    return safe(function() { return item.tags().map(function(t) { return t.name(); }); }, []);
 }
 
 function fmtCandidates(tasks) {
     return tasks.slice(0, 5).map(function(t) {
-        var proj = null; try { var p = t.containingProject(); if (p) proj = p.name(); } catch(e) {}
-        return { id: t.id(), name: t.name(), project: proj || "Inbox" };
+        return { id: t.id(), name: t.name(), project: projectNameOf(t) || "Inbox" };
     });
 }
 
 // ── Formatting ──────────────────────────────────────────────────────────────
 
-function formatTask(task) {
-    var project = null;
-    try { var p = task.containingProject(); if (p) project = p.name(); } catch(e) {}
-    var parent = null;
-    try { var pt = task.parentTask(); if (pt) parent = { id: pt.id(), name: pt.name() }; } catch(e) {}
-    var tagNames = [];
-    try { tagNames = task.tags().map(function(t) { return t.name(); }); } catch(e) {}
-    var repetition = null;
-    try { var rr = task.repetitionRule(); if (rr) { var m = null; try { m = rr.method(); } catch(e2) {} repetition = { rule: rr.recurrenceString(), method: m }; } } catch(e) {}
-    var childCount = 0;
-    try { childCount = task.tasks().length; } catch(e) {}
+// Task objects are formatted inside OmniFocus (Omni Automation): one
+// evaluateJavascript call for N tasks instead of about 35 Apple Events per
+// task. Callers select ids with JXA batch reads and pass only the ids.
+// Three fields keep their JXA values. `note` and `blocked` come from JXA
+// reads the caller passes in: the in-app note text differs from the JXA one
+// for some notes, and the in-app task status reports an overdue task as
+// overdue, not blocked. `repetitionRule` was always null, because JXA
+// returns the rule as a record without the methods formatTask called.
+// Apple Event dates carry whole seconds, so in-app dates drop their
+// milliseconds.
+var FORMAT_TASKS_SCRIPT = [
+    "function iso(d) { return d ? new Date(Math.floor(d.getTime() / 1000) * 1000).toISOString() : null; }",
+    "function fmt(t) {",
+    "  if (!t) return null;",
+    "  var proj = t.containingProject, par = t.parent;",
+    "  return {",
+    "    name: t.name, id: t.id.primaryKey, note: '',",
+    "    dueDate: iso(t.dueDate), deferDate: iso(t.deferDate), plannedDate: iso(t.plannedDate),",
+    "    effectiveDueDate: iso(t.effectiveDueDate), effectiveDeferDate: iso(t.effectiveDeferDate),",
+    "    effectivePlannedDate: iso(t.effectivePlannedDate),",
+    "    flagged: t.flagged, effectiveFlagged: t.effectiveFlagged === undefined ? t.flagged : t.effectiveFlagged,",
+    "    estimatedMinutes: t.estimatedMinutes || null,",
+    "    completed: t.completed, dropped: t.dropDate != null,",
+    "    effectivelyCompleted: t.effectiveCompletedDate != null, effectivelyDropped: t.effectiveDropDate != null,",
+    "    completionDate: iso(t.completionDate), creationDate: iso(t.added), modificationDate: iso(t.modified),",
+    "    sequential: !!t.sequential, inInbox: !!t.inInbox, blocked: false,",
+    "    project: proj ? proj.name : 'Inbox', parentTask: par ? { id: par.id.primaryKey, name: par.name } : null,",
+    "    tags: t.tags.map(function(g) { return g.name; }),",
+    "    repetitionRule: null, childCount: t.children.length",
+    "  };",
+    "}",
+    "return { ok: true, data: payload.formatTaskIds.map(function(id) { return fmt(Task.byIdentifier(id)); }) };"
+].join("\n");
+
+/**
+ * Format the tasks with these ids, in order; one object per id. `jxa` holds
+ * each task's JXA-read `{ note, blocked }`, parallel to `ids`.
+ */
+function formatTasks(of, ids, jxa) {
+    if (ids.length === 0) return [];
+    var result = runOmniAutomation(of, { formatTaskIds: ids }, FORMAT_TASKS_SCRIPT);
+    if (!result.ok) throw new Error("Could not read tasks: " + result.error);
+    for (var i = 0; i < result.data.length; i++) {
+        var t = result.data[i], j = jxa[i] || {};
+        if (!t) continue;
+        t.note = j.note || "";
+        t.blocked = !!j.blocked;
+    }
+    return result.data;
+}
+
+/** The JXA-read fields of one task reference. */
+function readJxaFields(task) {
     return {
-        name: task.name(), id: task.id(), note: task.note() || "",
-        dueDate: task.dueDate() ? task.dueDate().toISOString() : null,
-        deferDate: task.deferDate() ? task.deferDate().toISOString() : null,
-        plannedDate: (function() { try { var d = task.plannedDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
-        effectiveDueDate: (function() { try { var d = task.effectiveDueDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
-        effectiveDeferDate: (function() { try { var d = task.effectiveDeferDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
-        effectivePlannedDate: (function() { try { var d = task.effectivePlannedDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
-        flagged: task.flagged(),
-        effectiveFlagged: (function() { try { return task.effectiveFlagged(); } catch(e) { return task.flagged(); } })(),
-        estimatedMinutes: task.estimatedMinutes() || null,
-        completed: task.completed(),
-        dropped: (function() { try { return !!task.dropped(); } catch(e) { return false; } })(),
-        // A task inside a done/dropped project keeps its own flags false —
-        // only the effective ones reveal that it is no longer actionable.
-        effectivelyCompleted: (function() { try { return !!task.effectivelyCompleted(); } catch(e) { return task.completed(); } })(),
-        effectivelyDropped: (function() { try { return !!task.effectivelyDropped(); } catch(e) { try { return !!task.dropped(); } catch(e2) { return false; } } })(),
-        completionDate: task.completionDate() ? task.completionDate().toISOString() : null,
-        creationDate: (function() { try { var d = task.creationDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
-        modificationDate: (function() { try { var d = task.modificationDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
-        sequential: (function() { try { return task.sequential(); } catch(e) { return false; } })(),
-        inInbox: (function() { try { return task.inInbox(); } catch(e) { return false; } })(),
-        blocked: (function() { try { return task.blocked(); } catch(e) { return false; } })(),
-        project: project || "Inbox", parentTask: parent, tags: tagNames,
-        repetitionRule: repetition, childCount: childCount
+        note: safe(function() { return task.note(); }, ""),
+        blocked: safe(function() { return task.blocked(); }, false)
     };
 }
 
+/**
+ * The JXA-read fields of the elements at `idx` in `specifier`, from one batch
+ * read each. `notes` and `blocked` reuse batches the caller already holds.
+ */
+function pickJxaFields(specifier, idx, notes, blocked) {
+    if (idx.length === 0) return [];
+    if (!notes) notes = safe(function() { return specifier.note(); }, []);
+    if (!blocked) blocked = safe(function() { return specifier.blocked(); }, []);
+    var out = [];
+    for (var i = 0; i < idx.length; i++) out.push({ note: notes[idx[i]], blocked: blocked[idx[i]] });
+    return out;
+}
+
+/** Format one JXA task reference. */
+function formatTaskRef(of, task) { return formatTasks(of, [task.id()], [readJxaFields(task)])[0]; }
+
+/** Set `task` on every ok result from its JXA ref in `refs` with one formatTasks call. */
+function fillFormattedTasks(of, results, refs) {
+    var ids = [], jxa = [], at = [];
+    for (var i = 0; i < results.length; i++) {
+        if (results[i].ok) { ids.push(results[i].id); jxa.push(readJxaFields(refs[i])); at.push(i); }
+    }
+    var formatted = formatTasks(of, ids, jxa);
+    for (var j = 0; j < at.length; j++) results[at[j]].task = formatted[j];
+    return results;
+}
+
+function projectStatusOf(project) {
+    return safe(function() {
+        var s = project.status();
+        return s ? s.toString().replace(" status", "").toLowerCase() : "active";
+    }, "active");
+}
+
 function formatProject(project) {
-    var folder = null;
-    try { var pf = project.parentFolder(); if (pf) folder = pf.name(); } catch(e) {}
-    var tagNames = [];
-    try { tagNames = project.tags().map(function(t) { return t.name(); }); } catch(e) {}
+    var folder = safe(function() { var pf = project.parentFolder(); return pf ? pf.name() : null; }, null);
+    var tagNames = tagNamesOf(project);
     var taskCount = 0, completedTaskCount = 0;
     try {
         // Batch property access — per-task Apple Events time out on large databases
-        var pt = project.flattenedTasks;
-        var ptCompleted = pt.completed();
+        var ptCompleted = project.flattenedTasks.completed();
         taskCount = ptCompleted.length;
-        for (var i = 0; i < ptCompleted.length; i++) { if (ptCompleted[i]) completedTaskCount++; }
+        completedTaskCount = countOf(ptCompleted, true);
     } catch(e) {}
-    var status = "active";
-    try { var s = project.status(); if (s) status = s.toString().replace(" status", "").toLowerCase(); } catch(e) {}
+    var status = projectStatusOf(project);
     return {
         id: project.id(), name: project.name(), note: project.note() || "",
         status: status,
-        dueDate: project.dueDate() ? project.dueDate().toISOString() : null,
-        deferDate: project.deferDate() ? project.deferDate().toISOString() : null,
-        effectiveDueDate: (function() { try { var d = project.effectiveDueDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
-        effectiveDeferDate: (function() { try { var d = project.effectiveDeferDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
+        dueDate: iso(project.dueDate()),
+        deferDate: iso(project.deferDate()),
+        effectiveDueDate: safe(function() { return iso(project.effectiveDueDate()); }, null),
+        effectiveDeferDate: safe(function() { return iso(project.effectiveDeferDate()); }, null),
         flagged: project.flagged(),
-        sequential: (function() { try { return project.sequential(); } catch(e) { return false; } })(),
+        sequential: safe(function() { return project.sequential(); }, false),
         completed: project.completed(),
-        completionDate: project.completionDate() ? project.completionDate().toISOString() : null,
-        creationDate: (function() { try { var d = project.creationDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
-        modificationDate: (function() { try { var d = project.modificationDate(); return d ? d.toISOString() : null; } catch(e) { return null; } })(),
+        completionDate: iso(project.completionDate()),
+        creationDate: safe(function() { return iso(project.creationDate()); }, null),
+        modificationDate: safe(function() { return iso(project.modificationDate()); }, null),
         parentFolder: folder, tags: tagNames,
         taskCount: taskCount, completedTaskCount: completedTaskCount
     };
 }
 
 function formatProjectCompact(project) {
-    var taskCount = 0;
     // Batch property access avoids materializing per-task refs just for .length
-    try { taskCount = project.flattenedTasks.completed().length; } catch(e) {}
-    var status = "active";
-    try { var s = project.status(); if (s) status = s.toString().replace(" status", "").toLowerCase(); } catch(e) {}
-    return { id: project.id(), name: project.name(), status: status, taskCount: taskCount };
+    var taskCount = safe(function() { return project.flattenedTasks.completed().length; }, 0);
+    return { id: project.id(), name: project.name(), status: projectStatusOf(project), taskCount: taskCount };
 }
 
 // ── Property application ────────────────────────────────────────────────────
@@ -353,21 +410,24 @@ function applyTaskProps(of, doc, task, p) {
     return changes;
 }
 
+function markDone(task, incomplete) {
+    if (incomplete) { try { task.markIncomplete(); } catch(e) { task.completed = false; } }
+    else { try { task.markComplete(); } catch(e) { task.completed = true; } }
+}
+
+function appendNote(item, text) {
+    var existing = item.note() || "";
+    item.note = existing + (existing ? "\n" : "") + text;
+}
+
 function extractWarnings(changes) {
-    var warnings = [];
-    var rx = /(failed|not found|lookup failed|invalid)/i;
-    for (var i = 0; i < changes.length; i++) {
-        if (rx.test(changes[i])) warnings.push(changes[i]);
-    }
-    return warnings;
+    return changes.filter(function(c) { return /(failed|not found|lookup failed|invalid)/i.test(c); });
 }
 
 function findTaskFromParams(doc, p, opts) {
-    opts = opts || {};
     if (p.id) {
         var found = findTaskById(doc, p.id);
-        if (!found) return { error: "Task not found with ID: " + p.id };
-        return { task: found };
+        return found ? { task: found } : { error: "Task not found with ID: " + p.id };
     }
     if (!p.query) return { error: "Task query or id required" };
     return findTaskByQuery(doc, p.query, opts);
@@ -398,57 +458,37 @@ function runOmniAutomation(of, payload, scriptBody) {
     }
 }
 
-function ensureNotificationApiAvailable(of) {
-    var check = runOmniAutomation(of, {}, [
-        "var supported = (typeof Task !== \"undefined\") && Task.Notification && Task.Notification.Kind && typeof Task.byIdentifier === \"function\";",
-        "return { ok: true, data: { supported: !!supported } };"
-    ].join("\n"));
-    if (!check.ok) return check;
-    if (!check.data || !check.data.supported) {
-        return { ok: false, error: "Task notifications are not supported by this OmniFocus version." };
-    }
-    return { ok: true, data: { supported: true } };
-}
+// Omni Automation source shared by both notification scripts.
+var NOTIFICATION_SCRIPT = [
+    "var supported = (typeof Task !== \"undefined\") && Task.Notification && Task.Notification.Kind && typeof Task.byIdentifier === \"function\";",
+    "if (!supported) return { ok: false, error: \"Task notifications are not supported by this OmniFocus version.\" };",
+    "function serializeNotification(n) {",
+    "  var K = Task.Notification.Kind;",
+    "  // Each read falls back to null when the property throws.",
+    "  function read(get) { try { return get(); } catch(_) { return null; } }",
+    "  function date(d) { return d ? d.toISOString() : null; }",
+    "  return {",
+    "    id: n.id.primaryKey,",
+    "    kind: n.kind === K.Absolute ? \"absolute\" : n.kind === K.DueRelative ? \"due-relative\" : \"unknown\",",
+    "    absoluteFireDate: read(function() { return date(n.absoluteFireDate); }),",
+    "    relativeFireOffsetSeconds: read(function() { return n.relativeFireOffset; }),",
+    "    repeatIntervalSeconds: read(function() { return n.repeatInterval; }),",
+    "    nextFireDate: read(function() { return date(n.nextFireDate); }),",
+    "    initialFireDate: read(function() { return date(n.initialFireDate); }),",
+    "    isSnoozed: read(function() { return n.isSnoozed; }),",
+    "    usesFloatingTimeZone: read(function() { return n.usesFloatingTimeZone; })",
+    "  };",
+    "}",
+    "function serializeAll(task) {",
+    "  var out = [];",
+    "  for (var i = 0; i < task.notifications.length; i++) out.push(serializeNotification(task.notifications[i]));",
+    "  return out;",
+    "}"
+].join("\n");
 
 function runTaskNotificationOperation(of, payload) {
     return runOmniAutomation(of, payload, [
-        "var supported = (typeof Task !== \"undefined\") && Task.Notification && Task.Notification.Kind && typeof Task.byIdentifier === \"function\";",
-        "if (!supported) return { ok: false, error: \"Task notifications are not supported by this OmniFocus version.\" };",
-        "function serializeNotification(n) {",
-        "  var kind = \"unknown\";",
-        "  if (n.kind === Task.Notification.Kind.Absolute) kind = \"absolute\";",
-        "  else if (n.kind === Task.Notification.Kind.DueRelative) kind = \"due-relative\";",
-        "  var absoluteFireDate = null;",
-        "  var relativeFireOffsetSeconds = null;",
-        "  var repeatIntervalSeconds = null;",
-        "  var nextFireDate = null;",
-        "  var initialFireDate = null;",
-        "  var isSnoozed = null;",
-        "  var usesFloatingTimeZone = null;",
-        "  try { absoluteFireDate = n.absoluteFireDate ? n.absoluteFireDate.toISOString() : null; } catch(_) {}",
-        "  try { relativeFireOffsetSeconds = n.relativeFireOffset; } catch(_) {}",
-        "  try { repeatIntervalSeconds = n.repeatInterval; } catch(_) {}",
-        "  try { nextFireDate = n.nextFireDate ? n.nextFireDate.toISOString() : null; } catch(_) {}",
-        "  try { initialFireDate = n.initialFireDate ? n.initialFireDate.toISOString() : null; } catch(_) {}",
-        "  try { isSnoozed = n.isSnoozed; } catch(_) {}",
-        "  try { usesFloatingTimeZone = n.usesFloatingTimeZone; } catch(_) {}",
-        "  return {",
-        "    id: n.id.primaryKey,",
-        "    kind: kind,",
-        "    absoluteFireDate: absoluteFireDate,",
-        "    relativeFireOffsetSeconds: relativeFireOffsetSeconds,",
-        "    repeatIntervalSeconds: repeatIntervalSeconds,",
-        "    nextFireDate: nextFireDate,",
-        "    initialFireDate: initialFireDate,",
-        "    isSnoozed: isSnoozed,",
-        "    usesFloatingTimeZone: usesFloatingTimeZone",
-        "  };",
-        "}",
-        "function serializeAll(task) {",
-        "  var out = [];",
-        "  for (var i = 0; i < task.notifications.length; i++) out.push(serializeNotification(task.notifications[i]));",
-        "  return out;",
-        "}",
+        NOTIFICATION_SCRIPT,
         "function findNotificationById(task, notificationId) {",
         "  for (var i = 0; i < task.notifications.length; i++) {",
         "    var n = task.notifications[i];",
@@ -527,71 +567,29 @@ function runTaskNotificationOperation(of, payload) {
     ].join("\n"));
 }
 
-function fetchNotificationsByTaskIds(of, taskIds) {
-    var check = ensureNotificationApiAvailable(of);
-    if (!check.ok) return check;
-    return runOmniAutomation(of, { taskIds: taskIds }, [
-        "var supported = (typeof Task !== \"undefined\") && Task.Notification && Task.Notification.Kind && typeof Task.byIdentifier === \"function\";",
-        "if (!supported) return { ok: false, error: \"Task notifications are not supported by this OmniFocus version.\" };",
-        "function serializeNotification(n) {",
-        "  var kind = \"unknown\";",
-        "  if (n.kind === Task.Notification.Kind.Absolute) kind = \"absolute\";",
-        "  else if (n.kind === Task.Notification.Kind.DueRelative) kind = \"due-relative\";",
-        "  var absoluteFireDate = null;",
-        "  var relativeFireOffsetSeconds = null;",
-        "  var repeatIntervalSeconds = null;",
-        "  var nextFireDate = null;",
-        "  var initialFireDate = null;",
-        "  var isSnoozed = null;",
-        "  var usesFloatingTimeZone = null;",
-        "  try { absoluteFireDate = n.absoluteFireDate ? n.absoluteFireDate.toISOString() : null; } catch(_) {}",
-        "  try { relativeFireOffsetSeconds = n.relativeFireOffset; } catch(_) {}",
-        "  try { repeatIntervalSeconds = n.repeatInterval; } catch(_) {}",
-        "  try { nextFireDate = n.nextFireDate ? n.nextFireDate.toISOString() : null; } catch(_) {}",
-        "  try { initialFireDate = n.initialFireDate ? n.initialFireDate.toISOString() : null; } catch(_) {}",
-        "  try { isSnoozed = n.isSnoozed; } catch(_) {}",
-        "  try { usesFloatingTimeZone = n.usesFloatingTimeZone; } catch(_) {}",
-        "  return {",
-        "    id: n.id.primaryKey,",
-        "    kind: kind,",
-        "    absoluteFireDate: absoluteFireDate,",
-        "    relativeFireOffsetSeconds: relativeFireOffsetSeconds,",
-        "    repeatIntervalSeconds: repeatIntervalSeconds,",
-        "    nextFireDate: nextFireDate,",
-        "    initialFireDate: initialFireDate,",
-        "    isSnoozed: isSnoozed,",
-        "    usesFloatingTimeZone: usesFloatingTimeZone",
-        "  };",
-        "}",
+/** ok(data), after attaching `notifications` to each of `tasks` when `include` is set. */
+function okWithNotifications(of, data, tasks, include) {
+    var taskIds = [];
+    for (var i = 0; include && i < tasks.length; i++) {
+        if (tasks[i] && tasks[i].id) taskIds.push(tasks[i].id);
+    }
+    if (taskIds.length === 0) return ok(data);
+    var result = runOmniAutomation(of, { taskIds: taskIds }, [
+        NOTIFICATION_SCRIPT,
         "if (!Array.isArray(payload.taskIds)) return { ok: false, error: \"taskIds array required\" };",
         "var byTaskId = {};",
         "for (var i = 0; i < payload.taskIds.length; i++) {",
-        "  var taskId = payload.taskIds[i];",
-        "  var task = Task.byIdentifier(taskId);",
-        "  if (!task) { byTaskId[taskId] = []; continue; }",
-        "  var serialized = [];",
-        "  for (var j = 0; j < task.notifications.length; j++) serialized.push(serializeNotification(task.notifications[j]));",
-        "  byTaskId[taskId] = serialized;",
+        "  var task = Task.byIdentifier(payload.taskIds[i]);",
+        "  byTaskId[payload.taskIds[i]] = task ? serializeAll(task) : [];",
         "}",
         "return { ok: true, data: { byTaskId: byTaskId } };"
     ].join("\n"));
-}
-
-function attachNotificationsToTasks(of, tasks) {
-    var taskIds = [];
-    for (var i = 0; i < tasks.length; i++) {
-        if (tasks[i] && tasks[i].id) taskIds.push(tasks[i].id);
-    }
-    if (taskIds.length === 0) return { ok: true };
-    var result = fetchNotificationsByTaskIds(of, taskIds);
-    if (!result.ok) return result;
+    if (!result.ok) return fail(result.error);
     var byTaskId = (result.data && result.data.byTaskId) ? result.data.byTaskId : {};
     for (var j = 0; j < tasks.length; j++) {
-        var t = tasks[j];
-        if (!t || !t.id) continue;
-        t.notifications = byTaskId[t.id] || [];
+        if (tasks[j] && tasks[j].id) tasks[j].notifications = byTaskId[tasks[j].id] || [];
     }
-    return { ok: true };
+    return ok(data);
 }
 
 // ── Operations ──────────────────────────────────────────────────────────────
@@ -624,214 +622,48 @@ function createTaskRecord(of, doc, p) {
     else if (project) { task = of.Task(tp); project.tasks.push(task); }
     else { task = of.InboxTask(tp); doc.inboxTasks.push(task); }
     var changes = applyTaskProps(of, doc, task, p);
-    var data = { id: task.id(), name: task.name(), task: formatTask(task), changes: changes, warnings: extractWarnings(changes) };
+    var data = { id: task.id(), name: task.name(), task: formatTaskRef(of, task), changes: changes, warnings: extractWarnings(changes) };
     if (parentTask) {
-        var pp = null; try { var ppp = parentTask.containingProject(); if (ppp) pp = ppp.name(); } catch(e) {}
-        data.parent = { id: parentTask.id(), name: parentTask.name(), project: pp || "Inbox" };
+        data.parent = { id: parentTask.id(), name: parentTask.name(), project: projectNameOf(parentTask) || "Inbox" };
     }
     return { data: data };
 }
 
 ops["task.create"] = function(of, doc, p) {
     var r = createTaskRecord(of, doc, p);
-    if (r.error) return fail(r.error, r.candidates ? { candidates: r.candidates } : {});
+    if (r.error) return failFrom(r);
     return ok(r.data);
 };
 
 ops["task.get"] = function(of, doc, p) {
     if (!p.query) return fail("Task query required");
     var r = findTaskByQuery(doc, p.query, { searchCompleted: p.searchCompleted });
-    if (r.error) return fail(r.error, r.candidates ? { candidates: r.candidates } : {});
-    var taskData = formatTask(r.task);
-    if (p.includeNotifications) {
-        var attachResult = attachNotificationsToTasks(of, [taskData]);
-        if (!attachResult.ok) return fail(attachResult.error);
-    }
-    return ok(taskData);
+    if (r.error) return failFrom(r);
+    var taskData = formatTaskRef(of, r.task);
+    return okWithNotifications(of, taskData, [taskData], p.includeNotifications);
 };
 
 ops["task.update"] = function(of, doc, p) {
-    if (!p.query && !p.id) return fail("Task query or id required");
-    var findResult;
-    if (p.id) {
-        var found = findTaskById(doc, p.id);
-        if (!found) return fail("Task not found with ID: " + p.id);
-        findResult = { task: found };
-    } else {
-        findResult = findTaskByQuery(doc, p.query);
-    }
-    if (findResult.error) return fail(findResult.error, findResult.candidates ? { candidates: findResult.candidates } : {});
+    var findResult = findTaskFromParams(doc, p);
+    if (findResult.error) return failFrom(findResult);
     var task = findResult.task, changes = [];
-    if (p.complete) { try { task.markComplete(); } catch(e) { task.completed = true; } changes.push("completed"); }
-    if (p.incomplete) { try { task.markIncomplete(); } catch(e) { task.completed = false; } changes.push("marked incomplete"); }
+    if (p.complete) { markDone(task); changes.push("completed"); }
+    if (p.incomplete) { markDone(task, true); changes.push("marked incomplete"); }
     if (p.name) { task.name = p.name; changes.push("renamed → " + p.name); }
     if (p.note !== null && p.note !== undefined) { task.note = p.note; changes.push("note set"); }
-    if (p.noteAppend) { var ex = task.note() || ""; task.note = ex + (ex ? "\n" : "") + p.noteAppend; changes.push("note appended"); }
+    if (p.noteAppend) { appendNote(task, p.noteAppend); changes.push("note appended"); }
     var pc = applyTaskProps(of, doc, task, p); changes = changes.concat(pc);
     if (p.project) {
         var pl = findExistingProject(doc, p.project);
         if (pl.project) { task.assignedContainer = pl.project; changes.push("moved to project: " + pl.project.name()); }
         else { changes.push("project lookup failed: " + pl.error); }
     }
-    return ok({ id: task.id(), changes: changes, task: formatTask(task) });
-};
-
-// ── Task context & subtask trees (used by the AI verbs) ─────────────────
-
-var CONTEXT_SUBTREE_BUDGET = 200;
-var CONTEXT_SIBLING_LIMIT = 200;
-var CONTEXT_ANCESTOR_LIMIT = 20;
-
-// The existing subtree of a task, completed children included, formatted
-// recursively. `budget.remaining` caps the total node count so a huge
-// project cannot blow up the payload (or the Apple Event count).
-function formatContextSubtree(task, budget) {
-    var children = [], kids = [];
-    try { kids = task.tasks(); } catch(e) { kids = []; }
-    for (var i = 0; i < kids.length; i++) {
-        if (budget.remaining <= 0) break;
-        budget.remaining -= 1;
-        var node;
-        try { node = formatTask(kids[i]); } catch(e2) { continue; }
-        node.children = formatContextSubtree(kids[i], budget);
-        children.push(node);
-    }
-    return children;
-}
-
-// Compact { id, name, completed } rows for every task directly inside a
-// container (a task's `tasks`, a project's `tasks`, or `doc.inboxTasks`),
-// read as batches so this costs three Apple Events, not three per task.
-function compactSiblings(spec, excludeId) {
-    var out = [];
-    try {
-        var ids = spec.id(), names = spec.name(), completed = spec.completed();
-        for (var i = 0; i < ids.length && out.length < CONTEXT_SIBLING_LIMIT; i++) {
-            if (ids[i] === excludeId) continue;
-            out.push({ id: ids[i], name: names[i], completed: !!completed[i] });
-        }
-    } catch(e) {}
-    return out;
-}
-
-// Everything a prompt needs to know about one task: the task itself, its
-// ancestor chain (nearest first, the project's invisible root task
-// excluded), its project, its existing subtree, its siblings and every
-// tag name in the database.
-ops["task.context"] = function(of, doc, p) {
-    var r = findTaskFromParams(doc, p, { searchCompleted: p.searchCompleted });
-    if (r.error) return fail(r.error, r.candidates ? { candidates: r.candidates } : {});
-    var task = r.task;
-    var data = { task: formatTask(task), ancestors: [], project: null, children: [], siblings: [], tags: [] };
-
-    var project = null;
-    try { project = task.containingProject(); } catch(e) {}
-    var rootId = null;
-    if (project) {
-        try { data.project = formatProject(project); } catch(e) {}
-        try { rootId = project.rootTask().id(); } catch(e) {}
-    }
-
-    var parent = null;
-    try { parent = task.parentTask(); } catch(e) {}
-    var cursor = parent, depth = 0, parentIsRoot = false;
-    while (cursor && depth < CONTEXT_ANCESTOR_LIMIT) {
-        var cursorId = null; try { cursorId = cursor.id(); } catch(e) {}
-        if (rootId !== null && cursorId === rootId) { if (depth === 0) parentIsRoot = true; break; }
-        try { data.ancestors.push(formatTask(cursor)); } catch(e) { break; }
-        var next = null; try { next = cursor.parentTask(); } catch(e2) {}
-        cursor = next; depth += 1;
-    }
-
-    data.children = formatContextSubtree(task, { remaining: CONTEXT_SUBTREE_BUDGET });
-
-    var taskId = data.task.id;
-    if (parent && !parentIsRoot) data.siblings = compactSiblings(parent.tasks, taskId);
-    else if (project) data.siblings = compactSiblings(project.tasks, taskId);
-    else data.siblings = compactSiblings(doc.inboxTasks, taskId);
-
-    try { data.tags = doc.flattenedTags.name(); } catch(e) { data.tags = []; }
-    return ok(data);
-};
-
-// Create a whole subtask tree under one task (parentId) or at the top
-// level of a project (projectId) in a single round-trip. Items are created
-// in array order; `parentKey` names an earlier item to nest under. A failed
-// item is recorded and its descendants are skipped, never silently
-// reparented. Property application is best-effort per item (warnings), so
-// a bad tag or date never loses a task that was already created.
-ops["task.createTree"] = function(of, doc, p) {
-    if (!p.tasks || !p.tasks.length) return fail("tasks required");
-    if (p.parentId && p.projectId) return fail("Use either parentId or projectId, not both");
-    if (!p.parentId && !p.projectId) return fail("parentId or projectId required");
-
-    var target = null, parentInfo = null;
-    if (p.parentId) {
-        target = findTaskById(doc, p.parentId);
-        if (!target) return fail("Parent task not found by ID: " + p.parentId);
-        var tp = null; try { var tpp = target.containingProject(); if (tpp) tp = tpp.name(); } catch(e) {}
-        parentInfo = { id: target.id(), name: target.name(), project: tp || "Inbox" };
-    } else {
-        var projects = doc.flattenedProjects();
-        for (var pi = 0; pi < projects.length; pi++) { if (projects[pi].id() === p.projectId) { target = projects[pi]; break; } }
-        if (!target) return fail("Project not found with ID: " + p.projectId);
-        parentInfo = { id: target.id(), name: target.name(), project: target.name() };
-    }
-
-    var parentWarnings = [];
-    if (p.sequential === true || p.sequential === false) {
-        try { target.sequential = p.sequential; } catch(e) { parentWarnings.push("sequential apply failed: " + e.message); }
-    }
-
-    var byKey = {}, failed = {}, created = [];
-    for (var i = 0; i < p.tasks.length; i++) {
-        var item = p.tasks[i] || {};
-        var key = (item.key === null || item.key === undefined) ? String(i) : String(item.key);
-        var name = item.name;
-        if (!name) { failed[key] = true; created.push({ key: key, ok: false, name: "", error: "Task name required" }); continue; }
-        var container = target;
-        if (item.parentKey !== null && item.parentKey !== undefined) {
-            var pk = String(item.parentKey);
-            if (failed[pk]) { failed[key] = true; created.push({ key: key, ok: false, name: name, error: "Skipped: parent \"" + pk + "\" was not created" }); continue; }
-            container = byKey[pk];
-            if (!container) { failed[key] = true; created.push({ key: key, ok: false, name: name, error: "Unknown parentKey: " + pk }); continue; }
-        }
-        var task;
-        try {
-            var props = { name: name }; if (item.note) props.note = item.note;
-            task = of.Task(props);
-            container.tasks.push(task);
-        } catch(e) {
-            failed[key] = true;
-            created.push({ key: key, ok: false, name: name, error: e.message || String(e) });
-            continue;
-        }
-        var warnings = [];
-        try {
-            var changes = applyTaskProps(of, doc, task, {
-                estimate: item.estimate, tags: item.tags, flag: item.flag,
-                sequential: item.sequential === true, parallel: item.sequential === false,
-                due: item.due, defer: item.defer
-            });
-            warnings = extractWarnings(changes);
-        } catch(e2) {
-            warnings.push("property apply failed: " + (e2.message || String(e2)));
-        }
-        byKey[key] = task;
-        created.push({ key: key, ok: true, id: task.id(), name: task.name(), warnings: warnings });
-    }
-    return ok({ parent: parentInfo, created: created, warnings: parentWarnings });
+    return ok({ id: task.id(), changes: changes, task: formatTaskRef(of, task) });
 };
 
 ops["task.complete"] = function(of, doc, p) {
-    if (!p.query && !p.id) return fail("Task query or id required");
-    var findResult;
-    if (p.id) {
-        var found = findTaskById(doc, p.id);
-        if (!found) return fail("Task not found with ID: " + p.id);
-        findResult = { task: found };
-    } else {
-        findResult = findTaskByQuery(doc, p.query, { searchCompleted: p.incomplete });
+    var findResult = findTaskFromParams(doc, p, { searchCompleted: p.incomplete });
+    if (!p.id && p.query) {
         if (findResult.error && !findResult.candidates) {
             // A bare "not found" is misleading when the task exists in the opposite
             // completion state — search/list also hide completed tasks, so this is
@@ -841,8 +673,7 @@ ops["task.complete"] = function(of, doc, p) {
                 if (p.incomplete) {
                     return fail("Task is already incomplete: \"" + alt.task.name() + "\" (id: " + alt.task.id() + ")");
                 }
-                var doneAt = null;
-                try { var cdd = alt.task.completionDate(); if (cdd) doneAt = cdd.toISOString(); } catch(e) {}
+                var doneAt = safe(function() { return iso(alt.task.completionDate()); }, null);
                 return fail("Task already completed: \"" + alt.task.name() + "\"" + (doneAt ? " (completed " + doneAt + ")" : "") + " (id: " + alt.task.id() + ")");
             }
             if (alt.candidates) {
@@ -851,30 +682,17 @@ ops["task.complete"] = function(of, doc, p) {
             }
         }
     }
-    if (findResult.error) return fail(findResult.error, findResult.candidates ? { candidates: findResult.candidates } : {});
-    var task = findResult.task, action;
-    if (p.incomplete) {
-        try { task.markIncomplete(); } catch(e) { task.completed = false; }
-        action = "uncompleted";
-    } else {
-        try { task.markComplete(); } catch(e) { task.completed = true; }
-        action = "completed";
-    }
-    return ok({ id: task.id(), name: task.name(), action: action, task: formatTask(task) });
+    if (findResult.error) return failFrom(findResult);
+    var task = findResult.task, action = p.incomplete ? "uncompleted" : "completed";
+    markDone(task, p.incomplete);
+    return ok({ id: task.id(), name: task.name(), action: action, task: formatTaskRef(of, task) });
 };
 
 ops["task.delete"] = function(of, doc, p) {
     if (!p.query && !p.id) return fail("Task query or id required");
     if (!p.confirm) return fail("Delete requires confirm: true for safety");
-    var findResult;
-    if (p.id) {
-        var found = findTaskById(doc, p.id);
-        if (!found) return fail("Task not found with ID: " + p.id);
-        findResult = { task: found };
-    } else {
-        findResult = findTaskByQuery(doc, p.query);
-    }
-    if (findResult.error) return fail(findResult.error, findResult.candidates ? { candidates: findResult.candidates } : {});
+    var findResult = findTaskFromParams(doc, p);
+    if (findResult.error) return failFrom(findResult);
     var task = findResult.task;
     var name = task.name();
     of.delete(task);
@@ -887,18 +705,12 @@ ops["task.list"] = function(of, doc, p) {
     if (filter === "inbox") {
         // Batch property access for performance
         var inbox = doc.inboxTasks;
-        var names = inbox.name(), ids = inbox.id(), notes = inbox.note();
-        var dueDates = inbox.dueDate(), deferDates = inbox.deferDate(), flagged = inbox.flagged();
-        var estimates = inbox.estimatedMinutes(), completed = inbox.completed();
-        // Dropped inbox tasks keep completed === false, so without this they
-        // would list as if they were still actionable.
-        var droppedFlags; try { droppedFlags = inbox.dropped(); } catch(e) { droppedFlags = []; }
-        var plannedDates; try { plannedDates = inbox.plannedDate(); } catch(e) { plannedDates = []; }
-        var creationDates; try { creationDates = inbox.creationDate(); } catch(e) { creationDates = []; }
+        var ids = inbox.id(), completed = inbox.completed();
+        var creationDates = safe(function() { return inbox.creationDate(); }, []);
         // limit caps returned results, not the scan window — completed tasks
         // linger in inboxTasks and may fill the front of the collection
         var order = [];
-        for (var oi = 0; oi < names.length; oi++) { if (!completed[oi]) order.push(oi); }
+        for (var oi = 0; oi < ids.length; oi++) { if (!completed[oi]) order.push(oi); }
         if (p.newestFirst) {
             // sort before limiting, so --limit N returns the N newest items
             order.sort(function(a, b) {
@@ -907,41 +719,19 @@ ops["task.list"] = function(of, doc, p) {
                 return cb - ca;
             });
         }
-        var tasks = inbox(), results = [];
-        for (var n = 0; n < order.length && results.length < limit; n++) {
-            var i = order[n];
-            var task = tasks[i], tagNames = [];
-            try { tagNames = task.tags().map(function(t) { return t.name(); }); } catch(e) {}
-            var rep = null;
-            try { var rr = task.repetitionRule(); if (rr) { var m = null; try { m = rr.method(); } catch(e2) {} rep = { rule: rr.recurrenceString(), method: m }; } } catch(e) {}
-            var seq = false; try { seq = task.sequential(); } catch(e) {}
-            var cc = 0; try { cc = task.tasks().length; } catch(e) {}
-            var cd = creationDates.length > i && creationDates[i] ? creationDates[i].toISOString() : null;
-            var md = null; try { var mdt = task.modificationDate(); if (mdt) md = mdt.toISOString(); } catch(e) {}
-            var pl = plannedDates.length > i ? plannedDates[i] : null;
-            var dropped = droppedFlags.length > i ? !!droppedFlags[i] : false;
-            results.push({
-                name: names[i], id: ids[i], note: notes[i] || "",
-                dueDate: dueDates[i] ? dueDates[i].toISOString() : null,
-                deferDate: deferDates[i] ? deferDates[i].toISOString() : null,
-                plannedDate: pl ? pl.toISOString() : null,
-                effectiveDueDate: dueDates[i] ? dueDates[i].toISOString() : null,
-                effectiveDeferDate: deferDates[i] ? deferDates[i].toISOString() : null,
-                effectivePlannedDate: pl ? pl.toISOString() : null,
-                flagged: flagged[i], effectiveFlagged: flagged[i],
-                estimatedMinutes: estimates[i] || null, completed: false,
-                dropped: dropped, effectivelyCompleted: false, effectivelyDropped: dropped,
-                completionDate: null, creationDate: cd, modificationDate: md,
-                sequential: seq, inInbox: true, blocked: false,
-                project: "Inbox", parentTask: null, tags: tagNames,
-                repetitionRule: rep, childCount: cc
-            });
+        var picked = [], pickedIdx = order.slice(0, limit);
+        for (var n = 0; n < pickedIdx.length; n++) picked.push(ids[pickedIdx[n]]);
+        var results = formatTasks(of, picked, pickJxaFields(inbox, pickedIdx, null, []));
+        for (var r = 0; r < results.length; r++) {
+            // The inbox row has always reported a task's own dates and flag as
+            // the effective ones and never marked it blocked or completed.
+            var t = results[r];
+            t.effectiveDueDate = t.dueDate; t.effectiveDeferDate = t.deferDate; t.effectivePlannedDate = t.plannedDate;
+            t.effectiveFlagged = t.flagged; t.completed = false; t.effectivelyCompleted = false;
+            t.effectivelyDropped = t.dropped; t.completionDate = null; t.inInbox = true; t.blocked = false;
+            t.project = "Inbox"; t.parentTask = null;
         }
-        if (p.includeNotifications) {
-            var inboxAttach = attachNotificationsToTasks(of, results);
-            if (!inboxAttach.ok) return fail(inboxAttach.error);
-        }
-        return ok(results);
+        return okWithNotifications(of, results, results, p.includeNotifications);
     }
 
     // Non-inbox filters
@@ -953,9 +743,9 @@ ops["task.list"] = function(of, doc, p) {
     // Batch property access — per-task Apple Events time out on large databases
     var ft = doc.flattenedTasks;
     var allCompleted = ft.completed(), allFlagged = ft.flagged(), allDueDates = ft.dueDate();
-    var allBlocked; try { allBlocked = ft.blocked(); } catch(e) { allBlocked = []; }
-    var taskRefs = null, results = [];
-    for (var i = 0; i < allCompleted.length && results.length < limit; i++) {
+    var allBlocked = safe(function() { return ft.blocked(); }, []);
+    var allIds = ft.id(), ids = [], idx = [];
+    for (var i = 0; i < allCompleted.length && ids.length < limit; i++) {
         if (allCompleted[i]) continue;
         var include = false;
         switch (filter) {
@@ -965,21 +755,15 @@ ops["task.list"] = function(of, doc, p) {
             case "overdue": var dd2 = allDueDates[i]; include = dd2 && dd2 < now; break;
             case "all": include = true; break;
         }
-        if (include) {
-            if (!taskRefs) taskRefs = ft();
-            results.push(formatTask(taskRefs[i]));
-        }
+        if (include) { ids.push(allIds[i]); idx.push(i); }
     }
-    if (p.includeNotifications) {
-        var attach = attachNotificationsToTasks(of, results);
-        if (!attach.ok) return fail(attach.error);
-    }
-    return ok(results);
+    var results = formatTasks(of, ids, pickJxaFields(ft, idx, null, allBlocked));
+    return okWithNotifications(of, results, results, p.includeNotifications);
 };
 
 ops["task.search"] = function(of, doc, p) {
     if (!p.query) return fail("Search query required");
-    var limit = p.limit || 50, seenIds = {}, results = [];
+    var limit = p.limit || 50, seenIds = {}, ids = [], idx = [];
     var q = p.query.toLowerCase();
     // Batch property access — whose()'s _contains predicate is itself slow to
     // evaluate against thousands of tasks (cost scales with match count, not
@@ -988,139 +772,86 @@ ops["task.search"] = function(of, doc, p) {
     // once and match in JS instead, consistent with task.list/stats.
     var ft = doc.flattenedTasks;
     var allNames = ft.name(), allIds = ft.id(), allCompleted = ft.completed();
-    var allNotes; try { allNotes = ft.note(); } catch(e) { allNotes = []; }
-    var nameIdx = [];
-    for (var i = 0; i < allNames.length && results.length + nameIdx.length < limit; i++) {
-        if (allCompleted[i]) continue;
-        var nm = allNames[i]; if (!nm || nm.toLowerCase().indexOf(q) === -1) continue;
-        var id = allIds[i]; if (seenIds[id]) continue; seenIds[id] = true;
-        nameIdx.push(i);
-    }
-    var refs = null;
-    if (nameIdx.length > 0) {
-        refs = ft();
-        for (var ni = 0; ni < nameIdx.length; ni++) results.push(formatTask(refs[nameIdx[ni]]));
-    }
-    if (results.length < limit) {
-        var noteIdx = [];
-        for (var j = 0; j < allNotes.length && results.length + noteIdx.length < limit; j++) {
-            if (allCompleted[j]) continue;
-            var nt = allNotes[j]; if (!nt || nt.toLowerCase().indexOf(q) === -1) continue;
-            var nid = allIds[j]; if (seenIds[nid]) continue; seenIds[nid] = true;
-            noteIdx.push(j);
-        }
-        if (noteIdx.length > 0) {
-            if (!refs) refs = ft();
-            for (var nj = 0; nj < noteIdx.length; nj++) results.push(formatTask(refs[noteIdx[nj]]));
+    var allNotes = safe(function() { return ft.note(); }, []);
+    // Name hits come first, then note hits.
+    var fields = [allNames, allNotes];
+    for (var f = 0; f < fields.length; f++) {
+        var values = fields[f];
+        for (var i = 0; i < values.length && ids.length < limit; i++) {
+            if (allCompleted[i]) continue;
+            var value = values[i]; if (!value || value.toLowerCase().indexOf(q) === -1) continue;
+            var id = allIds[i]; if (seenIds[id]) continue; seenIds[id] = true;
+            ids.push(id); idx.push(i);
         }
     }
-    return ok(results);
+    return ok(formatTasks(of, ids, pickJxaFields(ft, idx, allNotes)));
 };
 
 ops["task.applyTag"] = function(of, doc, p) {
     if (!p.query && !p.id) return fail("Task query or id required");
     if (!p.tags || p.tags.length === 0) return fail("At least one tag required");
-    var findResult;
-    if (p.id) {
-        var found = findTaskById(doc, p.id);
-        if (!found) return fail("Task not found with ID: " + p.id);
-        findResult = { task: found };
-    } else {
-        findResult = findTaskByQuery(doc, p.query);
-    }
-    if (findResult.error) return fail(findResult.error, findResult.candidates ? { candidates: findResult.candidates } : {});
+    var findResult = findTaskFromParams(doc, p);
+    if (findResult.error) return failFrom(findResult);
     var task = findResult.task;
     // Validate ALL tags first (atomic)
     var resolved = [];
     for (var i = 0; i < p.tags.length; i++) {
         var lookup = findExistingTag(doc, p.tags[i]);
-        if (lookup.error) return fail(lookup.error, lookup.candidates ? { candidates: lookup.candidates } : {});
+        if (lookup.error) return failFrom(lookup);
         resolved.push(lookup.tag);
     }
     var applied = [];
     for (var j = 0; j < resolved.length; j++) {
         of.add(resolved[j], { to: task.tags }); applied.push(resolved[j].name());
     }
-    return ok({ id: task.id(), name: task.name(), applied: applied, task: formatTask(task) });
+    return ok({ id: task.id(), name: task.name(), applied: applied, task: formatTaskRef(of, task) });
 };
 
-ops["task.notification.list"] = function(of, doc, p) {
-    var findResult = findTaskFromParams(doc, p, { searchCompleted: true });
-    if (findResult.error) return fail(findResult.error, findResult.candidates ? { candidates: findResult.candidates } : {});
-    var task = findResult.task;
-    var result = runTaskNotificationOperation(of, {
-        op: "list",
-        taskId: task.id()
-    });
-    if (!result.ok) return fail(result.error);
-    return ok(result.data);
-};
+// The five notification ops share the lookup and the script call. `params`
+// builds the payload fields beside `op` and `taskId`.
+function notificationOp(name, needsNotificationId, params) {
+    return function(of, doc, p) {
+        var findResult = findTaskFromParams(doc, p, { searchCompleted: true });
+        if (findResult.error) return failFrom(findResult);
+        if (needsNotificationId && !p.notificationId) return fail("notificationId required");
+        var payload = params ? params(p) : {};
+        payload.op = name;
+        payload.taskId = findResult.task.id();
+        var result = runTaskNotificationOperation(of, payload);
+        if (!result.ok) return fail(result.error);
+        return ok(result.data);
+    };
+}
 
-ops["task.notification.add"] = function(of, doc, p) {
-    var findResult = findTaskFromParams(doc, p, { searchCompleted: true });
-    if (findResult.error) return fail(findResult.error, findResult.candidates ? { candidates: findResult.candidates } : {});
-    var task = findResult.task;
-    var result = runTaskNotificationOperation(of, {
-        op: "add",
-        taskId: task.id(),
-        kind: p.kind,
-        at: p.at || null,
-        offsetSeconds: (p.offsetSeconds !== undefined ? p.offsetSeconds : null),
-        repeatSeconds: (p.repeatSeconds !== undefined ? p.repeatSeconds : null)
-    });
-    if (!result.ok) return fail(result.error);
-    return ok(result.data);
-};
+function orNull(value) { return value !== undefined ? value : null; }
 
-ops["task.notification.update"] = function(of, doc, p) {
-    var findResult = findTaskFromParams(doc, p, { searchCompleted: true });
-    if (findResult.error) return fail(findResult.error, findResult.candidates ? { candidates: findResult.candidates } : {});
-    if (!p.notificationId) return fail("notificationId required");
-    var repeatMode = "none";
-    var repeatSeconds = null;
+ops["task.notification.list"] = notificationOp("list", false);
+
+ops["task.notification.add"] = notificationOp("add", false, function(p) {
+    return { kind: p.kind, at: p.at || null, offsetSeconds: orNull(p.offsetSeconds), repeatSeconds: orNull(p.repeatSeconds) };
+});
+
+ops["task.notification.update"] = notificationOp("update", true, function(p) {
+    var repeatMode = "none", repeatSeconds = null;
     if (p.repeatSeconds === "clear") {
         repeatMode = "clear";
     } else if (p.repeatSeconds !== undefined && p.repeatSeconds !== null) {
         repeatMode = "set";
         repeatSeconds = p.repeatSeconds;
     }
-    var result = runTaskNotificationOperation(of, {
-        op: "update",
-        taskId: findResult.task.id(),
-        notificationId: p.notificationId,
-        at: (p.at !== undefined ? p.at : null),
-        offsetSeconds: (p.offsetSeconds !== undefined ? p.offsetSeconds : null),
-        repeatMode: repeatMode,
-        repeatSeconds: repeatSeconds
-    });
-    if (!result.ok) return fail(result.error);
-    return ok(result.data);
-};
+    return {
+        notificationId: p.notificationId, at: orNull(p.at), offsetSeconds: orNull(p.offsetSeconds),
+        repeatMode: repeatMode, repeatSeconds: repeatSeconds
+    };
+});
 
-ops["task.notification.delete"] = function(of, doc, p) {
-    var findResult = findTaskFromParams(doc, p, { searchCompleted: true });
-    if (findResult.error) return fail(findResult.error, findResult.candidates ? { candidates: findResult.candidates } : {});
-    if (!p.notificationId) return fail("notificationId required");
-    var result = runTaskNotificationOperation(of, {
-        op: "delete",
-        taskId: findResult.task.id(),
-        notificationId: p.notificationId
-    });
-    if (!result.ok) return fail(result.error);
-    return ok(result.data);
-};
+ops["task.notification.delete"] = notificationOp("delete", true, function(p) {
+    return { notificationId: p.notificationId };
+});
 
-ops["task.notification.clear"] = function(of, doc, p) {
-    var findResult = findTaskFromParams(doc, p, { searchCompleted: true });
-    if (findResult.error) return fail(findResult.error, findResult.candidates ? { candidates: findResult.candidates } : {});
-    var result = runTaskNotificationOperation(of, {
-        op: "clear",
-        taskId: findResult.task.id(),
-        confirm: !!p.confirm
-    });
-    if (!result.ok) return fail(result.error);
-    return ok(result.data);
-};
+ops["task.notification.clear"] = notificationOp("clear", false, function(p) {
+    return { confirm: !!p.confirm };
+});
 
 // ── Project operations ──────────────────────────────────────────────────
 
@@ -1135,10 +866,7 @@ ops["project.create"] = function(of, doc, p) {
     }
     var targetFolder = null;
     if (p.folder) {
-        var folders = doc.flattenedFolders(), lf = p.folder.toLowerCase();
-        for (var i = 0; i < folders.length; i++) {
-            if (folders[i].name().toLowerCase().indexOf(lf) !== -1) { targetFolder = folders[i]; break; }
-        }
+        targetFolder = findFolderLike(doc, p.folder);
         if (!targetFolder) return fail("Folder not found: \"" + p.folder + "\"");
     }
     var project = of.Project({ name: p.name });
@@ -1152,16 +880,9 @@ ops["project.create"] = function(of, doc, p) {
 
 ops["project.get"] = function(of, doc, p) {
     if (!p.query && !p.id) return fail("Project query or id required");
-    var project;
-    if (p.id) {
-        var projects = doc.flattenedProjects();
-        for (var i = 0; i < projects.length; i++) { if (projects[i].id() === p.id) { project = projects[i]; break; } }
-        if (!project) return fail("Project not found with ID: " + p.id);
-    } else {
-        var r = findExistingProject(doc, p.query);
-        if (r.error) return fail(r.error, r.candidates ? { candidates: r.candidates } : {});
-        project = r.project;
-    }
+    var r = findProject(doc, p);
+    if (r.error) return failFrom(r);
+    var project = r.project;
     var result = formatProject(project);
     // Add computed fields
     var overdueCount = 0, now = new Date();
@@ -1179,38 +900,30 @@ ops["project.get"] = function(of, doc, p) {
 };
 
 ops["project.list"] = function(of, doc, p) {
-    var projects = doc.flattenedProjects();
+    var spec = doc.flattenedProjects;
     if (p.folder) {
-        var folders = doc.flattenedFolders(), tf = null, lf = p.folder.toLowerCase();
-        for (var i = 0; i < folders.length; i++) {
-            if (folders[i].name().toLowerCase().indexOf(lf) !== -1) { tf = folders[i]; break; }
-        }
+        var tf = findFolderLike(doc, p.folder);
         if (!tf) return fail("Folder not found: \"" + p.folder + "\"");
-        projects = tf.flattenedProjects();
+        spec = tf.flattenedProjects;
+    }
+    var projects = spec(), names = spec.name(), ns = null, statuses = null;
+    if (p.status) {
+        try { ns = normalizeProjectStatus(p.status); } catch(e) { return fail("Invalid status: " + p.status); }
+        statuses = spec.status();
     }
     var results = [];
     for (var j = 0; j < projects.length; j++) {
         var proj = projects[j];
-        if (p.search && proj.name().toLowerCase().indexOf(p.search.toLowerCase()) === -1) continue;
-        if (p.status) {
-            try {
-                var ns = normalizeProjectStatus(p.status);
-                if (proj.status().toString() !== ns) continue;
-            } catch(e) { return fail("Invalid status: " + p.status); }
-        }
+        if (p.search && names[j].toLowerCase().indexOf(p.search.toLowerCase()) === -1) continue;
+        if (ns && statuses[j].toString() !== ns) continue;
         if (p.activeOnly) {
-            var hasIncomplete = false;
             // Batch property access — per-task Apple Events time out on large databases
-            try {
-                var apt = proj.flattenedTasks;
-                var aptCompleted = apt.completed();
-                for (var k = 0; k < aptCompleted.length; k++) { if (!aptCompleted[k]) { hasIncomplete = true; break; } }
-            } catch(e) {}
-            if (!hasIncomplete) continue;
+            var aptCompleted = safe(function() { return proj.flattenedTasks.completed(); }, []);
+            if (countOf(aptCompleted, false) === 0) continue;
         }
         if (p.full) results.push(formatProject(proj));
         else if (p.count) results.push(formatProjectCompact(proj));
-        else results.push(proj.name());
+        else results.push(names[j]);
         if (p.limit && results.length >= p.limit) break;
     }
     return ok(results);
@@ -1218,30 +931,20 @@ ops["project.list"] = function(of, doc, p) {
 
 ops["project.update"] = function(of, doc, p) {
     if (!p.query && !p.id) return fail("Project query or id required");
-    var project;
-    if (p.id) {
-        var projects = doc.flattenedProjects();
-        for (var i = 0; i < projects.length; i++) { if (projects[i].id() === p.id) { project = projects[i]; break; } }
-        if (!project) return fail("Project not found with ID: " + p.id);
-    } else {
-        var r = findExistingProject(doc, p.query);
-        if (r.error) return fail(r.error, r.candidates ? { candidates: r.candidates } : {});
-        project = r.project;
-    }
+    var r = findProject(doc, p);
+    if (r.error) return failFrom(r);
+    var project = r.project;
     var changes = [];
     if (p.name) { project.name = p.name; changes.push("renamed → " + p.name); }
     if (p.note !== null && p.note !== undefined) { project.note = p.note; changes.push("note set"); }
-    if (p.noteAppend) { var ex = project.note() || ""; project.note = ex + (ex ? "\n" : "") + p.noteAppend; changes.push("note appended"); }
+    if (p.noteAppend) { appendNote(project, p.noteAppend); changes.push("note appended"); }
     if (p.status) { try { project.status = normalizeProjectStatus(p.status); changes.push("status → " + p.status); } catch(e) { changes.push("status failed: " + e.message); } }
     if (p.sequential) { project.sequential = true; changes.push("set sequential"); }
     if (p.parallel) { project.sequential = false; changes.push("set parallel"); }
     if (p.flag) { project.flagged = true; changes.push("flagged"); }
     if (p.unflag) { project.flagged = false; changes.push("unflagged"); }
     if (p.folder) {
-        var folders = doc.flattenedFolders(), tf = null, lf = p.folder.toLowerCase();
-        for (var fi = 0; fi < folders.length; fi++) {
-            if (folders[fi].name().toLowerCase().indexOf(lf) !== -1) { tf = folders[fi]; break; }
-        }
+        var tf = findFolderLike(doc, p.folder);
         if (tf) { try { of.move(project, { to: tf }); changes.push("moved to folder: " + tf.name()); } catch(e) { changes.push("folder move failed: " + e.message); } }
         else { changes.push("folder not found: " + p.folder); }
     }
@@ -1251,16 +954,9 @@ ops["project.update"] = function(of, doc, p) {
 ops["project.rename"] = function(of, doc, p) {
     if (!p.query && !p.id) return fail("Project query or id required");
     if (!p.newName) return fail("New name required");
-    var project;
-    if (p.id) {
-        var projects = doc.flattenedProjects();
-        for (var i = 0; i < projects.length; i++) { if (projects[i].id() === p.id) { project = projects[i]; break; } }
-        if (!project) return fail("Project not found with ID: " + p.id);
-    } else {
-        var r = findExistingProject(doc, p.query);
-        if (r.error) return fail(r.error, r.candidates ? { candidates: r.candidates } : {});
-        project = r.project;
-    }
+    var r = findProject(doc, p);
+    if (r.error) return failFrom(r);
+    var project = r.project;
     var conflict = findProjectExact(doc, p.newName);
     if (conflict && conflict.id() !== project.id()) return fail("A project named \"" + p.newName + "\" already exists");
     var oldName = project.name();
@@ -1271,16 +967,9 @@ ops["project.rename"] = function(of, doc, p) {
 ops["project.delete"] = function(of, doc, p) {
     if (!p.query && !p.id) return fail("Project query or id required");
     if (!p.confirm) return fail("Delete requires confirm: true for safety");
-    var project;
-    if (p.id) {
-        var projects = doc.flattenedProjects();
-        for (var i = 0; i < projects.length; i++) { if (projects[i].id() === p.id) { project = projects[i]; break; } }
-        if (!project) return fail("Project not found with ID: " + p.id);
-    } else {
-        var r = findExistingProject(doc, p.query);
-        if (r.error) return fail(r.error, r.candidates ? { candidates: r.candidates } : {});
-        project = r.project;
-    }
+    var r = findProject(doc, p);
+    if (r.error) return failFrom(r);
+    var project = r.project;
     var name = project.name(), id = project.id();
     of.delete(project);
     return ok({ id: id, name: name, action: "deleted" });
@@ -1297,27 +986,21 @@ ops["tag.create"] = function(of, doc, p) {
 };
 
 ops["tag.list"] = function(of, doc, p) {
-    var tags = doc.flattenedTags(), results = [];
+    var spec = doc.flattenedTags, tags = spec(), names = spec.name(), results = [];
     for (var i = 0; i < tags.length; i++) {
         var tag = tags[i];
-        if (p.search && tag.name().toLowerCase().indexOf(p.search.toLowerCase()) === -1) continue;
+        if (p.search && names[i].toLowerCase().indexOf(p.search.toLowerCase()) === -1) continue;
         // Batch property access — per-task Apple Events time out on large databases.
         // Read once per tag (not per task) via the tasks specifier, not tag.tasks().
         var completedFlags = null;
         if (p.activeOnly || p.count) {
-            try { completedFlags = tag.tasks.completed(); } catch(e) { completedFlags = []; }
+            completedFlags = safe(function() { return tag.tasks.completed(); }, []);
         }
-        if (p.activeOnly) {
-            var hasActive = false;
-            for (var j = 0; j < completedFlags.length; j++) { if (!completedFlags[j]) { hasActive = true; break; } }
-            if (!hasActive) continue;
-        }
+        if (p.activeOnly && countOf(completedFlags, false) === 0) continue;
         if (p.count) {
-            var tc = completedFlags.length, ac = 0;
-            for (var k = 0; k < completedFlags.length; k++) { if (!completedFlags[k]) ac++; }
-            results.push({ name: tag.name(), id: tag.id(), taskCount: tc, activeTaskCount: ac });
+            results.push({ name: names[i], id: tag.id(), taskCount: completedFlags.length, activeTaskCount: countOf(completedFlags, false) });
         } else {
-            results.push(tag.name());
+            results.push(names[i]);
         }
         if (p.limit && results.length >= p.limit) break;
     }
@@ -1326,8 +1009,8 @@ ops["tag.list"] = function(of, doc, p) {
 
 ops["tag.rename"] = function(of, doc, p) {
     if (!p.oldName || !p.newName) return fail("Both oldName and newName required");
-    var tag = findTag(doc, p.oldName);
-    if (!tag) { var lookup = findExistingTag(doc, p.oldName); if (lookup.tag) tag = lookup.tag; else return fail(lookup.error, lookup.candidates ? { candidates: lookup.candidates } : {}); }
+    var lookup = findExistingTag(doc, p.oldName), tag = lookup.tag;
+    if (!tag) return failFrom(lookup);
     var conflict = findTag(doc, p.newName);
     if (conflict) return fail("A tag named \"" + p.newName + "\" already exists");
     tag.name = p.newName;
@@ -1337,8 +1020,8 @@ ops["tag.rename"] = function(of, doc, p) {
 ops["tag.delete"] = function(of, doc, p) {
     if (!p.name) return fail("Tag name required");
     if (!p.confirm) return fail("Delete requires confirm: true for safety");
-    var tag = findTag(doc, p.name);
-    if (!tag) { var lookup = findExistingTag(doc, p.name); if (lookup.tag) tag = lookup.tag; else return fail(lookup.error, lookup.candidates ? { candidates: lookup.candidates } : {}); }
+    var lookup = findExistingTag(doc, p.name), tag = lookup.tag;
+    if (!tag) return failFrom(lookup);
     var name = tag.name();
     of.delete(tag);
     return ok({ name: name, action: "deleted" });
@@ -1347,35 +1030,28 @@ ops["tag.delete"] = function(of, doc, p) {
 ops["tag.tasks"] = function(of, doc, p) {
     if (!p.tagName) return fail("Tag name required");
     var lookup = findExistingTag(doc, p.tagName);
-    if (lookup.error) return fail(lookup.error, lookup.candidates ? { candidates: lookup.candidates } : {});
-    var limit = p.limit || 50, results = [];
+    if (lookup.error) return failFrom(lookup);
+    var limit = p.limit || 50, ids = [], idx = [];
     // Batch property access — per-task Apple Events time out on large databases.
-    // Read completed() once via the tasks specifier (not per materialized ref),
-    // then materialize refs once and formatTask() only surviving indices.
-    var completedFlags; try { completedFlags = lookup.tag.tasks.completed(); } catch(e) { completedFlags = []; }
-    var refs = null;
-    for (var i = 0; i < completedFlags.length && results.length < limit; i++) {
-        if (completedFlags[i]) continue;
-        if (!refs) refs = lookup.tag.tasks();
-        results.push(formatTask(refs[i]));
+    // Read completed() and id() once via the tasks specifier, then format
+    // the surviving ids in one call.
+    var completedFlags = safe(function() { return lookup.tag.tasks.completed(); }, []);
+    var tagTaskIds = completedFlags.length ? lookup.tag.tasks.id() : [];
+    for (var i = 0; i < completedFlags.length && ids.length < limit; i++) {
+        if (!completedFlags[i]) { ids.push(tagTaskIds[i]); idx.push(i); }
     }
-    return ok(results);
+    return ok(formatTasks(of, ids, pickJxaFields(lookup.tag.tasks, idx)));
 };
 
 // ── Folder operations ───────────────────────────────────────────────────
 
 ops["folder.create"] = function(of, doc, p) {
     if (!p.name) return fail("Folder name required");
-    var folders = doc.flattenedFolders();
-    for (var i = 0; i < folders.length; i++) {
-        if (folders[i].name() === p.name) return fail("Folder already exists: \"" + p.name + "\"");
-    }
+    var same = firstNamed(doc.flattenedFolders, function(n) { return n === p.name; });
+    if (same) return fail("Folder already exists: \"" + p.name + "\"");
     var parentFolder = null;
     if (p.parent) {
-        var lp = p.parent.toLowerCase();
-        for (var j = 0; j < folders.length; j++) {
-            if (folders[j].name().toLowerCase().indexOf(lp) !== -1) { parentFolder = folders[j]; break; }
-        }
+        parentFolder = findFolderLike(doc, p.parent);
         if (!parentFolder) return fail("Parent folder not found: \"" + p.parent + "\"");
     }
     var folder = of.Folder({ name: p.name });
@@ -1384,16 +1060,16 @@ ops["folder.create"] = function(of, doc, p) {
 };
 
 ops["folder.list"] = function(of, doc, p) {
-    var folders = doc.flattenedFolders(), results = [];
+    var spec = doc.flattenedFolders, folders = spec(), names = spec.name(), results = [];
     for (var i = 0; i < folders.length; i++) {
         var f = folders[i];
-        if (p.search && f.name().toLowerCase().indexOf(p.search.toLowerCase()) === -1) continue;
+        if (p.search && names[i].toLowerCase().indexOf(p.search.toLowerCase()) === -1) continue;
         if (p.count) {
-            var pc = 0; try { pc = f.flattenedProjects().length; } catch(e) {}
-            var pf = null; try { var pfr = f.parentFolder(); if (pfr) pf = pfr.name(); } catch(e) {}
-            results.push({ id: f.id(), name: f.name(), parentFolder: pf, projectCount: pc });
+            var pc = safe(function() { return f.flattenedProjects().length; }, 0);
+            var pf = safe(function() { var pfr = f.parentFolder(); return pfr ? pfr.name() : null; }, null);
+            results.push({ id: f.id(), name: names[i], parentFolder: pf, projectCount: pc });
         } else {
-            results.push(f.name());
+            results.push(names[i]);
         }
         if (p.limit && results.length >= p.limit) break;
     }
@@ -1439,17 +1115,17 @@ ops["inbox.process"] = function(of, doc, p) {
     }
 
     var changes = [];
-    if (p.complete) { try { task.markComplete(); } catch(e) { task.completed = true; } changes.push("completed"); }
+    if (p.complete) { markDone(task); changes.push("completed"); }
     if (p.name) { task.name = p.name; changes.push("renamed → " + p.name); }
     if (p.note !== null && p.note !== undefined) { task.note = p.note; changes.push("note set"); }
-    if (p.noteAppend) { var ex = task.note() || ""; task.note = ex + (ex ? "\n" : "") + p.noteAppend; changes.push("note appended"); }
+    if (p.noteAppend) { appendNote(task, p.noteAppend); changes.push("note appended"); }
     if (p.project) {
         var pl = findExistingProject(doc, p.project);
         if (pl.project) { task.assignedContainer = pl.project; changes.push("moved to project: " + pl.project.name()); }
         else { changes.push("project lookup failed: " + pl.error); }
     }
     var pc = applyTaskProps(of, doc, task, p); changes = changes.concat(pc);
-    return ok({ id: p.id, changes: changes, task: formatTask(task) });
+    return ok({ id: p.id, changes: changes, task: formatTaskRef(of, task) });
 };
 
 // ── Forecast ────────────────────────────────────────────────────────────
@@ -1469,13 +1145,13 @@ ops["forecast"] = function(of, doc, p) {
     // Batch property access
     var tasks = doc.flattenedTasks;
     var allCompleted = tasks.completed(), allDueDates = tasks.dueDate(), allDeferDates = tasks.deferDate();
-    var allFlagged = tasks.flagged(), allNames = tasks.name(), allIds = tasks.id(), allNotes = tasks.note();
-    var allEstimates; try { allEstimates = tasks.estimatedMinutes(); } catch(e) { allEstimates = []; }
-    var allPlannedDates; try { allPlannedDates = tasks.plannedDate(); } catch(e) { allPlannedDates = []; }
+    var allFlagged = tasks.flagged(), allIds = tasks.id();
+    var allEstimates = safe(function() { return tasks.estimatedMinutes(); }, []);
+    var allPlannedDates = safe(function() { return tasks.plannedDate(); }, []);
     // A task inside a completed/dropped project (or parent task) keeps its own
     // completed flag false — only the effective status reflects the container.
-    var allEffCompleted; try { allEffCompleted = tasks.effectivelyCompleted(); } catch(e) { allEffCompleted = []; }
-    var allEffDropped; try { allEffDropped = tasks.effectivelyDropped(); } catch(e) { allEffDropped = []; }
+    var allEffCompleted = safe(function() { return tasks.effectivelyCompleted(); }, []);
+    var allEffDropped = safe(function() { return tasks.effectivelyDropped(); }, []);
     var total = allCompleted.length;
 
     var overdueIdx = [], dueTodayIdx = [], plannedTodayIdx = [], deferredTodayIdx = [];
@@ -1499,40 +1175,28 @@ ops["forecast"] = function(of, doc, p) {
         }
     }
 
-    var taskRefs = doc.flattenedTasks();
+    var forecastIdx = overdueIdx.concat(dueTodayIdx, plannedTodayIdx, deferredTodayIdx, flaggedIdx, upcomingIdx, availableIdx.slice(0, 10));
+    var forecastIds = [];
+    for (var fi = 0; fi < forecastIdx.length; fi++) forecastIds.push(allIds[forecastIdx[fi]]);
+    var formatted = formatTasks(of, forecastIds, pickJxaFields(tasks, forecastIdx)), byIdx = {};
+    for (var fj = 0; fj < forecastIdx.length; fj++) byIdx[forecastIdx[fj]] = formatted[fj];
+    // The forecast row keeps its own key order, its batch-read estimate and
+    // fixed open-state flags.
     function fmtIdx(idx) {
-        var t = taskRefs[idx], name = allNames[idx], due = allDueDates[idx];
-        var defer = allDeferDates[idx], planned = allPlannedDates.length > idx ? allPlannedDates[idx] : null;
-        var est = allEstimates.length > idx ? allEstimates[idx] : null;
-        var project = null; try { var pp = t.containingProject(); if (pp) project = pp.name(); } catch(e) {}
-        var tagNames = []; try { var tgs = t.tags(); for (var j = 0; j < tgs.length; j++) tagNames.push(tgs[j].name()); } catch(e) {}
-        var rep = null; try { var rr = t.repetitionRule(); if (rr) { var m = null; try { m = rr.method(); } catch(e2) {} rep = { rule: rr.recurrenceString(), method: m }; } } catch(e) {}
-        var seq = false; try { seq = t.sequential(); } catch(e) {}
-        var cd = null; try { var cdt = t.creationDate(); if (cdt) cd = cdt.toISOString(); } catch(e) {}
-        var md = null; try { var mdt = t.modificationDate(); if (mdt) md = mdt.toISOString(); } catch(e) {}
-        var edDue = null; try { var ed = t.effectiveDueDate(); if (ed) edDue = ed.toISOString(); } catch(e) {}
-        var edDefer = null; try { var edf = t.effectiveDeferDate(); if (edf) edDefer = edf.toISOString(); } catch(e) {}
-        var edPlanned = null; try { var ep = t.effectivePlannedDate(); if (ep) edPlanned = ep.toISOString(); } catch(e) {}
-        var efFlag = allFlagged[idx]; try { efFlag = t.effectiveFlagged(); } catch(e) {}
-        var blocked = false; try { blocked = t.blocked(); } catch(e) {}
-        var cc = 0; try { cc = t.tasks().length; } catch(e) {}
-        var parent = null; try { var pt = t.parentTask(); if (pt) parent = { id: pt.id(), name: pt.name() }; } catch(e) {}
-
-        var daysOverdue = due ? Math.floor((now.getTime() - due.getTime()) / 86400000) : null;
-
+        var t = byIdx[idx], due = allDueDates[idx];
         return {
-            name: name, id: allIds[idx], note: allNotes[idx] || "",
-            dueDate: due ? due.toISOString() : null, deferDate: defer ? defer.toISOString() : null,
-            plannedDate: planned ? planned.toISOString() : null,
-            effectiveDueDate: edDue, effectiveDeferDate: edDefer, effectivePlannedDate: edPlanned,
-            flagged: allFlagged[idx], effectiveFlagged: efFlag,
-            project: project || "Inbox", parentTask: parent, tags: tagNames,
-            estimatedMinutes: est, sequential: seq, blocked: blocked,
-            repetitionRule: rep, childCount: cc, creationDate: cd, modificationDate: md,
+            name: t.name, id: t.id, note: t.note,
+            dueDate: t.dueDate, deferDate: t.deferDate, plannedDate: t.plannedDate,
+            effectiveDueDate: t.effectiveDueDate, effectiveDeferDate: t.effectiveDeferDate, effectivePlannedDate: t.effectivePlannedDate,
+            flagged: t.flagged, effectiveFlagged: t.effectiveFlagged,
+            project: t.project, parentTask: t.parentTask, tags: t.tags,
+            estimatedMinutes: allEstimates.length > idx ? allEstimates[idx] : null,
+            sequential: t.sequential, blocked: t.blocked,
+            repetitionRule: t.repetitionRule, childCount: t.childCount, creationDate: t.creationDate, modificationDate: t.modificationDate,
             completed: false, dropped: false,
             effectivelyCompleted: false, effectivelyDropped: false,
             completionDate: null, inInbox: false,
-            daysOverdue: daysOverdue
+            daysOverdue: due ? Math.floor((now.getTime() - due.getTime()) / 86400000) : null
         };
     }
 
@@ -1587,7 +1251,7 @@ ops["review"] = function(of, doc, p) {
     var ft = doc.flattenedTasks;
     var allCompleted = ft.completed(), allCompDates = ft.completionDate();
     var allNames = ft.name(), allIds = ft.id(), allNotes = ft.note();
-    var allEstimates; try { allEstimates = ft.estimatedMinutes(); } catch(e) { allEstimates = []; }
+    var allEstimates = safe(function() { return ft.estimatedMinutes(); }, []);
     var total = allCompleted.length;
 
     var taskRefs = ft();
@@ -1599,8 +1263,7 @@ ops["review"] = function(of, doc, p) {
         var cd = allCompDates[i];
         if (!cd || cd < cutoff) continue;
         var t = taskRefs[i], name = allNames[i];
-        var tagNames = []; try { tagNames = t.tags().map(function(tg) { return tg.name(); }); } catch(e) {}
-        var project = null; try { var pp = t.containingProject(); if (pp) project = pp.name(); } catch(e) {}
+        var tagNames = tagNamesOf(t), project = projectNameOf(t);
 
         var task = {
             name: name, id: allIds[i], note: allNotes[i] || "",
@@ -1623,9 +1286,8 @@ ops["review"] = function(of, doc, p) {
         var pj = projects[j];
         try { if (pj.status().toString() !== "active status") continue; } catch(e) {}
         // Batch property access — per-task Apple Events time out on large databases
-        var pjCompleted; try { pjCompleted = pj.flattenedTasks.completed(); } catch(e) { pjCompleted = []; }
-        var tc = pjCompleted.length, cc = 0;
-        for (var k = 0; k < tc; k++) { if (pjCompleted[k]) cc++; }
+        var pjCompleted = safe(function() { return pj.flattenedTasks.completed(); }, []);
+        var tc = pjCompleted.length, cc = countOf(pjCompleted, true);
         if (tc > 0) projectProgress.push({ name: pj.name(), taskCount: tc, completedCount: cc, percentage: Math.round((cc / tc) * 100) });
     }
 
@@ -1644,10 +1306,10 @@ ops["stats"] = function(of, doc) {
     // Batch property access — per-task Apple Events time out on large databases
     var ft = doc.flattenedTasks;
     var allCompleted = ft.completed(), allFlagged = ft.flagged(), allDueDates = ft.dueDate();
-    var allEstimates; try { allEstimates = ft.estimatedMinutes(); } catch(e) { allEstimates = []; }
-    var allBlocked; try { allBlocked = ft.blocked(); } catch(e) { allBlocked = []; }
-    var allRepetition; try { allRepetition = ft.repetitionRule(); } catch(e) { allRepetition = []; }
-    var allSequential; try { allSequential = ft.sequential(); } catch(e) { allSequential = []; }
+    var allEstimates = safe(function() { return ft.estimatedMinutes(); }, []);
+    var allBlocked = safe(function() { return ft.blocked(); }, []);
+    var allRepetition = safe(function() { return ft.repetitionRule(); }, []);
+    var allSequential = safe(function() { return ft.sequential(); }, []);
     var total = allCompleted.length, incomplete = 0, completed = 0, flagged = 0, overdue = 0, dueSoon = 0;
     var available = 0, blocked = 0, withEst = 0, totalEst = 0, repeating = 0, sequential = 0;
 
@@ -1666,15 +1328,14 @@ ops["stats"] = function(of, doc) {
 
     // Count only unprocessed (incomplete) inbox items — completed tasks
     // linger in inboxTasks until cleanup and would inflate the number
-    var inboxCompleted = doc.inboxTasks.completed(), inboxCount = 0;
-    for (var ii = 0; ii < inboxCompleted.length; ii++) { if (!inboxCompleted[ii]) inboxCount++; }
+    var inboxCount = countOf(doc.inboxTasks.completed(), false);
 
-    var projects = doc.flattenedProjects();
+    var statuses = doc.flattenedProjects.status();
     var pTotal = 0, pActive = 0, pOnHold = 0, pCompleted = 0, pDropped = 0;
-    for (var j = 0; j < projects.length; j++) {
+    for (var j = 0; j < statuses.length; j++) {
         pTotal++;
         try {
-            var s = projects[j].status().toString();
+            var s = statuses[j].toString();
             if (s === "active status") pActive++;
             else if (s === "on hold status") pOnHold++;
             else if (s === "done status") pCompleted++;
@@ -1709,7 +1370,7 @@ ops["bulk.create"] = function(of, doc, p) {
 ops["bulk.update"] = function(of, doc, p) {
     if (!p.updates || !Array.isArray(p.updates)) return fail("updates array required");
     if (p.updates.length > 100) return fail("Bulk update limited to 100 per batch");
-    var results = [];
+    var results = [], refs = [];
     for (var i = 0; i < p.updates.length; i++) {
         var input = p.updates[i];
         try {
@@ -1717,37 +1378,38 @@ ops["bulk.update"] = function(of, doc, p) {
             var task = findTaskById(doc, input.id);
             if (!task) { results.push({ ok: false, error: "Task not found", id: input.id }); continue; }
             var changes = [];
-            if (input.complete) { try { task.markComplete(); } catch(e) { task.completed = true; } changes.push("completed"); }
-            if (input.incomplete) { try { task.markIncomplete(); } catch(e) { task.completed = false; } changes.push("uncompleted"); }
+            if (input.complete) { markDone(task); changes.push("completed"); }
+            if (input.incomplete) { markDone(task, true); changes.push("uncompleted"); }
             if (input.name) { task.name = input.name; changes.push("renamed → " + input.name); }
             if (input.note) { task.note = input.note; changes.push("note updated"); }
-            if (input.noteAppend) { var ex = task.note() || ""; task.note = ex + (ex ? "\n" : "") + input.noteAppend; changes.push("note appended"); }
+            if (input.noteAppend) { appendNote(task, input.noteAppend); changes.push("note appended"); }
             var pc = applyTaskProps(of, doc, task, input); changes = changes.concat(pc);
             if (input.project) {
                 var pl = findExistingProject(doc, input.project);
                 if (pl.project) { task.assignedContainer = pl.project; changes.push("moved to " + input.project); }
                 else { changes.push("project move failed: " + pl.error); }
             }
-            results.push({ ok: true, id: task.id(), changes: changes, task: formatTask(task) });
+            refs[results.length] = task;
+            results.push({ ok: true, id: task.id(), changes: changes, task: null });
         } catch(e) { results.push({ ok: false, error: e.message, id: input.id }); }
     }
-    return ok(results);
+    return ok(fillFormattedTasks(of, results, refs));
 };
 
 ops["bulk.complete"] = function(of, doc, p) {
     if (!p.ids || !Array.isArray(p.ids)) return fail("ids array required");
     if (p.ids.length > 100) return fail("Bulk complete limited to 100 per batch");
-    var results = [];
+    var results = [], refs = [];
     for (var i = 0; i < p.ids.length; i++) {
         try {
             var task = findTaskById(doc, p.ids[i]);
             if (!task) { results.push({ ok: false, error: "Task not found", id: p.ids[i] }); continue; }
-            if (p.incomplete) { try { task.markIncomplete(); } catch(e) { task.completed = false; } }
-            else { try { task.markComplete(); } catch(e) { task.completed = true; } }
-            results.push({ ok: true, id: task.id(), name: task.name(), task: formatTask(task) });
+            markDone(task, p.incomplete);
+            refs[results.length] = task;
+            results.push({ ok: true, id: task.id(), name: task.name(), task: null });
         } catch(e) { results.push({ ok: false, error: e.message, id: p.ids[i] }); }
     }
-    return ok(results);
+    return ok(fillFormattedTasks(of, results, refs));
 };
 
 // ── Collect completed ───────────────────────────────────────────────────
@@ -1759,8 +1421,7 @@ ops["collect"] = function(of, doc, p) {
     var results = [];
     for (var i = 0; i < matches.length; i++) {
         var t = matches[i], name = t.name();
-        var tagNames = []; try { tagNames = t.tags().map(function(tg) { return tg.name(); }); } catch(e) {}
-        var project = null; try { var pp = t.containingProject(); if (pp) project = pp.name(); } catch(e) {}
+        var tagNames = tagNamesOf(t), project = projectNameOf(t);
         results.push({
             omnifocus_id: t.id(), name: name, project: project || "No Project",
             completion_date: t.completionDate().toISOString(),

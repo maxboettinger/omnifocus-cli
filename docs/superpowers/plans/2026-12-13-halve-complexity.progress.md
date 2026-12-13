@@ -1,0 +1,132 @@
+- start 79db694bf26720f7147861b0b08311afe0599d87
+- unblocked: dispatched T1 at 10:45:57; waiting on fixes: none
+- tests fast passed=10 failed=0 skipped=0 seconds=1.0
+- commit T1 779d0be89e surface pin
+Ruling: [scope] T1 stores json rows and client ops compactly and drops the completion snapshot - the first snapshot was 6,934 lines - cost if wrong: completion text is pinned only by test/integration/completion.test.ts
+- tests fast passed=10 failed=0 skipped=0 seconds=1.0
+- commit T1 c4ba1321e5 surface pin
+Ruling: sequential [chain-a1cc] - the noun files replace each other's mount points (notification under task, task add under inbox) and the tests must run through buildProgram before the command files move, so the order is forced - cost if wrong: about 15 minutes of wall time
+- unblocked: dispatched N1 N2 T2 at 10:54:07; waiting on fixes: none
+- tests fast passed=12 failed=2 skipped=0 seconds=0.2
+- tests fast passed=384 failed=1 skipped=0 seconds=1.3
+Ruling: pin test/integration/__snapshots__/surface.test.ts.snap - the help text of `task` loses the lines for `breakdown|b` and `why|w` because Max decided to remove the AI verbs; no other line may change
+Ruling: pin test/integration/surface.test.ts - the skip set for getTaskContext and createTaskTree is removed with the two client methods
+Ruling: T2 also edits test/integration/cli.test.ts - it imported AIClient for the old runCommand signature - cost if wrong: none, T3 rewrites these call sites
+- tests full passed=385 failed=0 skipped=0 seconds=1.0
+- commit T2 cd7e385ca1 remove AI verbs
+- Ruling: T2 also commits test/integration/surface.test.ts - AI verbs removed by Max's decision: pin loses the breakdown and why help lines and the skip set; cli.test.ts loses the AIClient import
+- Ruling: T2 also commits test/integration/__snapshots__/surface.test.ts.snap - AI verbs removed by Max's decision: pin loses the breakdown and why help lines and the skip set; cli.test.ts loses the AIClient import
+- Ruling: T2 also commits test/integration/cli.test.ts - AI verbs removed by Max's decision: pin loses the breakdown and why help lines and the skip set; cli.test.ts loses the AIClient import
+- unblocked: dispatched T3 K1 K2 K3 at 10:57:42
+- tests fast passed=0 failed=1 skipped=0 seconds=0.0
+Ruling: live checks (parity, smoke, bench) are run by a superlite:checker or by the implementer whose Notes allow it, not by the coordinator - the coordinator guard refuses scripts that spawn the CLI - cost if wrong: none
+- tests fast passed=16 failed=0 skipped=0 seconds=1.0
+- tests fast passed=0 failed=1 skipped=0 seconds=0.8
+- commit K1 3114329480 client call helper
+- tests fast passed=87 failed=0 skipped=0 seconds=1.1
+- tests fast passed=1 failed=0 skipped=0 seconds=1.5
+- tests fast passed=1 failed=0 skipped=0 seconds=0.0
+- commit T3 6d28d681b8 tests through buildProgram
+- tests fast passed=1 failed=0 skipped=0 seconds=2.1
+- commit N1 9e141e750c bench script
+- commit N2 9a98263bdc live smoke script
+- commit K2 cc06825635 types share bases
+- tests fast passed=87 failed=0 skipped=0 seconds=1.2
+- tests fast passed=213 failed=1 skipped=0 seconds=1.3
+- tests fast passed=222 failed=0 skipped=0 seconds=1.2
+- tests fast passed=66 failed=0 skipped=0 seconds=1.0
+- tests fast passed=1 failed=0 skipped=0 seconds=2.2
+- commit K3 f4d999f05f output renderers
+- commit K4 81252ac626 core leftovers
+- commit C0 65dd74d292 emit and noun entry files
+- commit X1 4d831f8abb tooling and CI
+- commit N1 2763b55781 bench script
+- tests fast passed=2 failed=79 skipped=0 seconds=1.2
+- tests fast passed=2 failed=79 skipped=0 seconds=1.1
+- tests fast passed=87 failed=0 skipped=0 seconds=1.2
+- tests fast passed=87 failed=0 skipped=0 seconds=1.2
+- tests fast passed=87 failed=0 skipped=0 seconds=1.1
+- commit C4 9d11a04e0a tag and bulk nouns
+- tests fast passed=87 failed=0 skipped=0 seconds=1.1
+- commit C3 50f2f3e7f4 project and folder nouns
+- Ruling: parity.ts skips $.meta.generatedAt, periodEnd, periodStart - clock-derived, differ on unchanged code (checker run: 26+ same, only these 3 DIFF) - cost if wrong: a real change to those three meta fields goes unseen by parity; the unit tests for forecast and review still cover them
+- live smoke on old code (checkpoint 9a98263): PASS, exit 0, cleanup ok; steps ms: project add 2134, task add 2363, show 2479, update 7173, subtask add 2549, move 2818, search 865, complete 7503, delete 819, cleanup 3878
+- tests fast passed=3 failed=1 skipped=0 seconds=0.0
+- tests fast passed=74 failed=2 skipped=0 seconds=0.1
+- tests fast passed=76 failed=0 skipped=0 seconds=0.1
+- tests fast passed=76 failed=0 skipped=0 seconds=0.2
+- tests fast passed=76 failed=0 skipped=0 seconds=0.1
+- tests fast passed=76 failed=0 skipped=0 seconds=0.1
+- tests fast passed=87 failed=0 skipped=0 seconds=2.3
+- STOPPED on owner request: C2 and B1 done on disk, not checkpointed (commit C2 before B1); see .superlite/stopped.md
+- B1 result: list-available-50 14098 -> 1216 ms, search-a-30 8548 -> 874 ms, forecast 6056 -> 1109 ms; blocked and note stay on JXA batch reads; repetitionRule null is a pre-existing bug, left
+- Ruling: parity.ts skips the three clock meta fields on the baseline side too - first fix only skipped the new side - cost if wrong: same as the ruling above
+- commit C2 1049af0abd notification noun
+- commit B1 abe6cfa6f4 in-app task formatter
+- tests fast passed=10 failed=0 skipped=0 seconds=1.1
+- tests fast passed=8 failed=5 skipped=0 seconds=0.2
+- tests fast passed=196 failed=84 skipped=0 seconds=1.0
+- tests fast passed=70 failed=11 skipped=0 seconds=0.1
+- tests fast passed=75 failed=6 skipped=0 seconds=0.1
+- tests fast passed=77 failed=4 skipped=0 seconds=0.1
+- commit C1 c770fb4831 task noun
+- tests fast passed=80 failed=1 skipped=0 seconds=0.1
+- tests fast passed=1 failed=13 skipped=0 seconds=1.0
+- tests fast passed=80 failed=1 skipped=0 seconds=0.1
+- tests fast passed=81 failed=0 skipped=0 seconds=0.1
+- tests fast passed=243 failed=0 skipped=0 seconds=1.2
+- Ruling: N2 review's unrun check (live-smoke --confirm) goes to the final checker, not the reviewer - the only approved live write runs once, on the final code - cost if wrong: a smoke failure surfaces at the checker step instead of now
+- Ruling: C1 recorded with a red tree until C5 lands - the 80 failures are one alias collision in src/commands/inbox/index.ts, owned by C5; C1's scratch run without that line passed 110/110 - cost if wrong: C5 inherits a C1 defect, caught by C5's test run
+- commit C5 454d2cc99d inbox noun
+- tests fast passed=57 failed=0 skipped=0 seconds=1.1
+- tests fast passed=102 failed=0 skipped=0 seconds=1.1
+- commit C6 74abd13874 drop defineNoun and one-caller options
+- Ruling: C6 recorded with readTaskRef left in place; fixer F-C2-1 moves src/commands/notification.ts to resolveTaskRef and deletes the helper - C6's Notes forbid editing a noun file, C2 broke the noun-file rule - cost if wrong: one extra fixer round
+- Ruling: the local test helper named verbAliases in test/integration/program.test.ts stays - the C6 grep contract targets leftover API uses, this is a local function that reads Commander aliases - cost if wrong: the final reviewer flags the grep contract and a fixer renames it
+- Ruling: T1 review finding 1 (completion script text unpinned) is not fixed in the pin; the final checker compares completion output of base and head instead - pin files never change (owner rule) - cost if wrong: a completion text drift after the checker run goes unseen
+- Ruling: T1 review finding 2 (two assertions in surface.test.ts test fixture helpers only) deferred, reported to the owner - needs a pin file edit, pin files never change - cost if wrong: two dead assertions stay
+- commit B2 05cfaab53d batch reads
+- tests fast passed=102 failed=0 skipped=0 seconds=1.1
+- tests fast passed=0 failed=1 skipped=0 seconds=0.0
+- tests fast passed=91 failed=0 skipped=0 seconds=1.0
+- commit C2 f2047c0258 notification noun
+- commit C6 6fb4fd9486 drop defineNoun and one-caller options
+- tests fast passed=91 failed=0 skipped=0 seconds=1.0
+- commit B3 f20c439eb0 bridge helpers
+- Ruling: B3 recorded at 1548 lines with two open findings; one Opus fixer (F-B3-1 timing of list-available-50 at 18221 ms, F-B3-2 line limit 1400) follows, D1 waits for it - the work is green and PARITY OK, both findings sit in src/jxa/bridge.js - cost if wrong: one Opus round
+- Ruling: if 1400 lines cannot be reached without line packing, the measured figure stands and is reported - a clean file beats the limit - cost if wrong: the line target of B3 is missed by the difference
+- Hold D1: waits for fixer F-B3-1 on src/jxa/bridge.js
+- tests fast passed=236 failed=0 skipped=0 seconds=1.3
+- tests fast passed=221 failed=0 skipped=0 seconds=1.2
+- tests fast passed=102 failed=0 skipped=0 seconds=1.1
+- tests fast passed=2 failed=0 skipped=0 seconds=0.1
+- tests fast passed=220 failed=0 skipped=0 seconds=1.4
+- tests fast passed=91 failed=0 skipped=0 seconds=1.0
+- Ruling: F-B3-1 closed as not reproduced - Opus fixer measured list-available-50 at 1072, 1249, 1128 ms on the current tree; the 18221 ms reading was a one-off - cost if wrong: the final checker's bench --live run shows it again
+- Ruling: src/jxa/bridge.js stands at 1478 lines, B3's 1400 limit is missed by 78 - the rest needs a shape-level rework of the forecast row and the update sequence, not deduplication - cost if wrong: 78 lines
+- Ruling: review T2,T3,X1 unrun 'bun run verify' is covered by run_tests --full before the final review - same commands - cost if wrong: none, the full run is a gate
+- commit B3 bf563a771b bridge helpers
+- commit K4 26edc34190 core leftovers
+- commit N1 1734ff93b3 bench script
+- commit N1 a62aa3990e bench script
+- Ruling: N1 also commits test/regression/bench.test.ts - N1 owns test/regression/bench.test.ts - the N1 reviewer's regression test for the corrupt-baseline fix in scripts/bench.ts - cost if wrong: one test file under the wrong task
+- Release D1
+- tests fast passed=81 failed=0 skipped=0 seconds=0.1
+- tests fast passed=1 failed=0 skipped=0 seconds=0.0
+- Ruling: bridge review's unrun check, typecheck and full bun test are covered by run_tests --full before the final review - same commands - cost if wrong: none, the full run is a gate
+- commit D1 bbe4623099 docs
+- tests full passed=318 failed=0 skipped=0 seconds=1.5
+- Ruling: unstaged the six src/commands/task/notification deletions the C2 agent staged with git rm (index only, files stay deleted) - autocommit baseline must exit 0 before the checker runs - cost if wrong: none, the checkpoints hold the deletions
+- Ruling: checker C3 FAIL (bench --live: task search a 1046.65 ms over 2x of baseline 473.7 ms) goes to fixer F-N1-1: measure three times, re-record the baseline and the CHANGELOG After column only if it fails again - the baseline or the failing run is an outlier, CHANGELOG quotes the baseline - cost if wrong: one fixer round
+- Ruling: checker C4 compared completion output against .superlite/scratch/smoke-tree, which already lacks the AI verbs (exported after T2), not against pure base - the only base difference is the two removed verbs, covered by the T2 review - cost if wrong: a completion text change made by T1 or T2 goes unseen
+- Ruling: re-record the live bench baseline with five runs and correct the CHANGELOG After column (fixer F-N1-2) although F-N1-1's three runs passed - task search a measured 838, 845, 931, 1047 ms, never near the recorded 473.7 ms; the budget of 947 ms sits inside the normal range and CHANGELOG publishes 474 ms - cost if wrong: the published search figure is about 400 ms higher than a best case
+- commit N1 4658c2c994 bench script
+- commit D1 d834eee37c docs
+- tests full passed=318 failed=0 skipped=0 seconds=1.0
+- Ruling: FR1 finding 3 fixed in CHANGELOG wording (three runs before and after), not by wiring --runs into measureLive - bench.ts hard-codes measureLive(3), my F-N1-2 brief assumed --runs applied to live - cost if wrong: none, the sentence matches the code
+- tests fast passed=48 failed=0 skipped=0 seconds=0.1
+- commit T3 7428596a1b tests through buildProgram
+- tests fast passed=1 failed=0 skipped=0 seconds=0.0
+- commit D1 2353c9a3dc docs
+- tests full passed=318 failed=0 skipped=0 seconds=1.0
+- tests full passed=318 failed=0 skipped=0 seconds=1.0

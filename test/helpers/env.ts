@@ -1,26 +1,16 @@
 /**
  * Shared helpers for tests that depend on environment variables or a
- * stream's TTY state. Every helper restores the original state in a
- * `finally` block so tests cannot leak configuration into each other.
+ * stream's TTY state. Every helper restores the original state, so tests
+ * cannot leak configuration into each other.
  */
 
-/**
- * Run `fn` with the given env vars set (`undefined` = unset), then restore.
- * If `fn` returns a promise, restoration waits for it to settle.
- */
-export function withEnv<T>(env: Record<string, string | undefined>, fn: () => T): T {
-	const saved: Record<string, string | undefined> = {};
-	for (const [key, value] of Object.entries(env)) {
-		saved[key] = process.env[key];
-		if (value === undefined) Reflect.deleteProperty(process.env, key);
-		else process.env[key] = value;
-	}
-	const restore = () => {
-		for (const [key, value] of Object.entries(saved)) {
-			if (value === undefined) Reflect.deleteProperty(process.env, key);
-			else process.env[key] = value;
-		}
-	};
+import { afterEach, beforeEach } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+/** Run `fn`, then `restore`; if `fn` returns a promise, once it settles. */
+function runThenRestore<T>(fn: () => T, restore: () => void): T {
 	let result: T;
 	try {
 		result = fn();
@@ -33,6 +23,20 @@ export function withEnv<T>(env: Record<string, string | undefined>, fn: () => T)
 	}
 	restore();
 	return result;
+}
+
+function setEnv(env: Record<string, string | undefined>): void {
+	for (const [key, value] of Object.entries(env)) {
+		if (value === undefined) Reflect.deleteProperty(process.env, key);
+		else process.env[key] = value;
+	}
+}
+
+/** Run `fn` with the given env vars set (`undefined` = unset), then restore. */
+export function withEnv<T>(env: Record<string, string | undefined>, fn: () => T): T {
+	const saved = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+	setEnv(env);
+	return runThenRestore(fn, () => setEnv(saved));
 }
 
 /** Run `fn` with `stream.isTTY` forced to a value, then restore. */
@@ -43,22 +47,30 @@ export function withStreamTTY<T>(
 ): T {
 	const original = Object.getOwnPropertyDescriptor(stream, "isTTY");
 	Object.defineProperty(stream, "isTTY", { value: isTTY, configurable: true });
-	const restore = () => {
+	return runThenRestore(fn, () => {
 		if (original) Object.defineProperty(stream, "isTTY", original);
 		else Reflect.deleteProperty(stream, "isTTY");
-	};
-	let result: T;
-	try {
-		result = fn();
-	} catch (error) {
-		restore();
-		throw error;
-	}
-	if (result instanceof Promise) {
-		return result.finally(restore) as T;
-	}
-	restore();
-	return result;
+	});
+}
+
+/** Run `fn` as in a colorless terminal: `NO_COLOR=1` and stdout a TTY. */
+export function asTerminal<T>(fn: () => T): T {
+	return withEnv({ NO_COLOR: "1" }, () => withStreamTTY(process.stdout, true, fn));
+}
+
+/** Give every test in the enclosing file or `describe` its own empty short-id cache. */
+export function useTempShortIdCache(): void {
+	let dir: string;
+	let saved: string | undefined;
+	beforeEach(() => {
+		saved = process.env.OF_SHORT_ID_CACHE;
+		dir = mkdtempSync(join(tmpdir(), "of-short-ids-"));
+		setEnv({ OF_SHORT_ID_CACHE: join(dir, "short-ids.json") });
+	});
+	afterEach(() => {
+		setEnv({ OF_SHORT_ID_CACHE: saved });
+		rmSync(dir, { recursive: true, force: true });
+	});
 }
 
 /** Replace `process.stdin` (a Readable, or `{ isTTY: true }`) for the duration of `fn`. */
@@ -69,27 +81,5 @@ export async function withStdin<T>(value: unknown, fn: () => T | Promise<T>): Pr
 		return await fn();
 	} finally {
 		Object.defineProperty(process, "stdin", { value: original, configurable: true });
-	}
-}
-
-/**
- * Divert a stream's `write` into `sink` for the duration of `fn` — for code
- * that writes to `process.stdout`/`process.stderr` directly (streamed model
- * output, readline prompts) rather than through console.log/error.
- */
-export async function withStreamWrite<T>(
-	stream: NodeJS.WriteStream,
-	sink: (chunk: string) => void,
-	fn: () => T | Promise<T>,
-): Promise<T> {
-	const original = stream.write;
-	stream.write = ((chunk: unknown) => {
-		sink(String(chunk));
-		return true;
-	}) as typeof stream.write;
-	try {
-		return await fn();
-	} finally {
-		stream.write = original;
 	}
 }

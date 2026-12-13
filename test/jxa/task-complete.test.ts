@@ -11,42 +11,22 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeElementArray, makeJxaObject, runBridge } from "./bridge-harness.js";
+import {
+	jxaTask,
+	makeElementArray,
+	makeJxaObject,
+	runBridge,
+	whoseByName,
+} from "./bridge-harness.js";
 
 function task(name: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
-	return {
-		name,
-		id: `id-${name}`,
-		note: "",
-		completed: false,
-		dueDate: null,
-		deferDate: null,
-		flagged: false,
-		estimatedMinutes: null,
-		completionDate: null,
-		markComplete: null,
-		markIncomplete: null,
-		...overrides,
-	};
+	return jxaTask(name, { markComplete: null, markIncomplete: null, ...overrides });
 }
 
-/**
- * An element array that also supports the whose() predicates findTaskByQuery
- * issues: { name: "exact" } and { name: { _contains: "sub" } }. Apple Events
- * string comparison is case-insensitive by default; mirror that here.
- */
+/** An element array that also supports the whose() predicates findTaskByQuery issues. */
 function makeQueryableTasks(elements: Array<Record<string, unknown>>): CallableFunction {
 	const specifier = makeElementArray(elements);
-	Object.defineProperty(specifier, "whose", {
-		value: (predicate: { name: string | { _contains: string } }) => {
-			const matched = elements.filter((e) => {
-				const name = String(e.name).toLowerCase();
-				if (typeof predicate.name === "string") return name === predicate.name.toLowerCase();
-				return name.includes(predicate.name._contains.toLowerCase());
-			});
-			return () => matched.map(makeJxaObject);
-		},
-	});
+	Object.defineProperty(specifier, "whose", { value: whoseByName(elements.map(makeJxaObject)) });
 	return specifier;
 }
 

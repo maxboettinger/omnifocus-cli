@@ -1,6 +1,6 @@
 import type { Command } from "commander";
 import { unwrapBridgeResponse } from "../core/client.js";
-import { outputJson, shortIdColumnWidth } from "../core/output.js";
+import { formatDateShort, formatShortId, shortIdColumnWidth } from "../core/output.js";
 import { parseIntOption } from "../core/parsers.js";
 import { assignShortIds } from "../core/short-ids.js";
 import type { CollectedTask, OmniFocusClient } from "../core/types.js";
@@ -14,16 +14,10 @@ export function registerCollectCommand(program: Command, client: OmniFocusClient
 		.option("--days <n>", "Number of days to look back (default: 7)", parseIntOption)
 		.action(
 			runAction(async (ctx) => {
-				const { opts, format } = ctx;
-				const response = await client.collectCompleted(opts.days as number | undefined);
-				const data = unwrapBridgeResponse(response);
-
-				if (format === "json") {
-					outputJson(data);
-					return;
-				}
-
-				outputCollectedTasks(data);
+				const data = unwrapBridgeResponse(
+					await client.collectCompleted(ctx.opts.days as number | undefined),
+				);
+				ctx.emit(data, outputCollectedTasks);
 			}),
 		);
 }
@@ -39,18 +33,11 @@ function outputCollectedTasks(tasks: CollectedTask[]): void {
 	for (const task of tasks) {
 		const shortId = aliases.get(task.omnifocus_id);
 		const parts: string[] = [];
-		if (shortId != null) parts.push(`${dim(String(shortId).padStart(width))} `);
+		if (shortId != null) parts.push(formatShortId(shortId, width));
 		parts.push(task.name);
 		if (task.project) parts.push(dim(`[${task.project}]`));
 		if (task.tags.length > 0) parts.push(dim(task.tags.join(", ")));
-		if (task.completion_date) {
-			const d = new Date(task.completion_date);
-			parts.push(
-				dim(
-					`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
-				),
-			);
-		}
+		if (task.completion_date) parts.push(dim(formatDateShort(task.completion_date)));
 		console.log(parts.join(" "));
 	}
 	console.log(dim(`\n${tasks.length} completed task${tasks.length === 1 ? "" : "s"}`));

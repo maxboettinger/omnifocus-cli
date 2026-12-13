@@ -13,7 +13,7 @@ Domain types, the client, the bridge transport, errors and rendering. `@/src/com
 - `bridge.ts`: `executeBridge()` runs `osascript -l JavaScript -e <script> <json>`. The script is embedded by a text import so the compiled binary carries it. Commands over 128KB go through stdin with the argument `@stdin`. Timeout, empty, stderr-only and malformed output raise `JXAExecutionError`. `OF_BRIDGE_BIN` replaces the binary in tests and lifts the macOS-only check.
 - `errors.ts`: `CLIError` carries the exit code. `BridgeError` adds `candidates`. `JXAExecutionError` and `ConfirmationRequiredError` cover process failures and a missing `--confirm`. `matchKnownBridgeFailure()` rewrites the Automation permission error (-1743) and a missing OmniFocus into instructions.
 - `output.ts`: `resolveFormat()` is `json` with `--json` or piped stdout, else `human`. It renders tasks, projects, tags, folders and batch results. On piped stderr, errors and warnings are one JSON object per line.
-- `short-ids.ts`: a persistent `OmniFocus id -> number` cache at `$OF_SHORT_ID_CACHE` or `~/.cache/omnifocus-cli/short-ids.json` (`$XDG_CACHE_HOME` respected). Numbers are never reused, the oldest are pruned past 10,000, and file errors never fail a command.
+- `short-ids.ts`: a persistent `OmniFocus id -> number` cache at `$OF_SHORT_ID_CACHE` or `~/.cache/omnifocus-cli/short-ids.json` (`$XDG_CACHE_HOME` respected). Numbers are never reused, the oldest are pruned past 10,000, and file errors never fail a command. Tests redirect the cache only through `$OF_SHORT_ID_CACHE`.
 - `parsers.ts`: integer, repeatable and duration option parsers. `0s` is a valid duration.
 - `stdin.ts`: `readJsonArray()` rejects a terminal stdin, non-arrays, empty arrays and invalid items before any client call.
 

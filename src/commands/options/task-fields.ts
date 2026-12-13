@@ -1,11 +1,3 @@
-/**
- * Task field option groups — the single declaration of the flags that
- * describe a task (dates, note, tags, flag, estimate, container, repeat)
- * for editing, plus readers that map parsed opts onto the
- * client's parameter types. Consumers: task add (also mounted as inbox add),
- * task update, task move, inbox process.
- */
-
 import type { Command } from "commander";
 import type { DateField } from "../../core/output.js";
 import { collectRepeatable, parseIntOrClear } from "../../core/parsers.js";
@@ -19,7 +11,7 @@ const DATE_LABEL: Record<DateField, string> = {
 };
 
 interface TaskDateOptionsConfig {
-	/** Which of due/defer/planned to declare. Default: all three. */
+	/** Default: all three. */
 	fields?: readonly DateField[];
 	/** Mention that `clear` removes the date. Default: false. */
 	clearable?: boolean;

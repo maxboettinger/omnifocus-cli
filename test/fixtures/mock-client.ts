@@ -6,21 +6,11 @@
  */
 
 import { mock } from "bun:test";
-import type { OmniFocusClient } from "../../src/core/types.js";
+import type { OFTaskNotification, OmniFocusClient } from "../../src/core/types.js";
 import { MOCK_PROJECT, MOCK_STATS, MOCK_TASK, successResponse } from "./mock-responses.js";
 
 export function createMockClient(): OmniFocusClient {
-	const mockNotification = (MOCK_TASK.notifications ?? [])[0] ?? {
-		id: "notif-1",
-		kind: "absolute" as const,
-		absoluteFireDate: "2026-03-04T09:00:00.000Z",
-		relativeFireOffsetSeconds: null,
-		repeatIntervalSeconds: null,
-		nextFireDate: null,
-		initialFireDate: null,
-		isSnoozed: false,
-		usesFloatingTimeZone: false,
-	};
+	const mockNotification = MOCK_TASK.notifications?.[0] as OFTaskNotification;
 	return {
 		createTask: mock(() =>
 			Promise.resolve(successResponse({ id: MOCK_TASK.id, name: MOCK_TASK.name, task: MOCK_TASK })),

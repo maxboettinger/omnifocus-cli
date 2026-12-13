@@ -1,10 +1,3 @@
-/**
- * Core domain types for OmniFocus CLI.
- *
- * These types represent the canonical shapes returned by the JXA bridge.
- * All services and commands operate on these types.
- */
-
 // ── Task ────────────────────────────────────────────────────────────────────
 
 export interface OFTask {
@@ -105,19 +98,16 @@ export interface BridgeCandidateDetail {
 
 export type BridgeCandidate = string | BridgeCandidateDetail;
 
-/** Every bridge command follows this shape. */
 export interface BridgeCommand {
 	op: string;
 	params: Record<string, unknown>;
 }
 
-/** Successful bridge response. */
 export interface BridgeSuccess<T = unknown> {
 	ok: true;
 	data: T;
 }
 
-/** Failed bridge response. */
 export interface BridgeError {
 	ok: false;
 	error: string;
@@ -128,7 +118,6 @@ export type BridgeResponse<T = unknown> = BridgeSuccess<T> | BridgeError;
 
 // ── Task mutation options ───────────────────────────────────────────────────
 
-/** Payload of the `task.complete` op. */
 export interface TaskCompleteResult {
 	id: string;
 	name: string;
@@ -163,7 +152,6 @@ export interface TaskRefOptions {
 	id?: string;
 }
 
-/** Mutation fields shared by task update, bulk update and inbox processing. */
 interface TaskFields {
 	name?: string;
 	note?: string;
@@ -187,8 +175,6 @@ interface TaskFields {
 
 export interface TaskUpdateOptions extends TaskRefOptions, TaskFields {}
 
-export type TaskNotificationListOptions = TaskRefOptions;
-
 export interface TaskNotificationAddOptions extends TaskRefOptions {
 	kind: "absolute" | "due-relative";
 	at?: string;
@@ -201,14 +187,6 @@ export interface TaskNotificationUpdateOptions extends TaskRefOptions {
 	at?: string;
 	offsetSeconds?: number;
 	repeatSeconds?: number | "clear";
-}
-
-export interface TaskNotificationDeleteOptions extends TaskRefOptions {
-	notificationId: string;
-}
-
-export interface TaskNotificationClearOptions extends TaskRefOptions {
-	confirm?: boolean;
 }
 
 // ── Project mutation options ────────────────────────────────────────────────
@@ -269,8 +247,6 @@ export interface ProjectListOptions extends ListBase {
 export interface TagListOptions extends ListBase {
 	activeOnly?: boolean;
 }
-
-export type FolderListOptions = ListBase;
 
 // ── Forecast ────────────────────────────────────────────────────────────────
 
@@ -416,11 +392,6 @@ export interface DeleteResult {
 
 // ── Client interface ────────────────────────────────────────────────────────
 
-/**
- * Abstraction over the OmniFocus JXA bridge.
- * Services depend on this interface, never on the bridge directly.
- * In tests, inject a mock implementation.
- */
 export interface OmniFocusClient {
 	// Tasks
 	createTask(opts: TaskCreateOptions): Promise<
@@ -456,7 +427,7 @@ export interface OmniFocusClient {
 		opts?: { id?: string; confirm?: boolean },
 	): Promise<BridgeResponse<DeleteResult>>;
 	listTaskNotifications(
-		opts: TaskNotificationListOptions,
+		opts: TaskRefOptions,
 	): Promise<
 		BridgeResponse<{ taskId: string; taskName: string; notifications: OFTaskNotification[] }>
 	>;
@@ -466,7 +437,7 @@ export interface OmniFocusClient {
 	updateTaskNotification(
 		opts: TaskNotificationUpdateOptions,
 	): Promise<BridgeResponse<NotificationResult>>;
-	deleteTaskNotification(opts: TaskNotificationDeleteOptions): Promise<
+	deleteTaskNotification(opts: TaskRefOptions & { notificationId: string }): Promise<
 		BridgeResponse<{
 			taskId: string;
 			taskName: string;
@@ -474,7 +445,7 @@ export interface OmniFocusClient {
 			notifications: OFTaskNotification[];
 		}>
 	>;
-	clearTaskNotifications(opts: TaskNotificationClearOptions): Promise<
+	clearTaskNotifications(opts: TaskRefOptions & { confirm?: boolean }): Promise<
 		BridgeResponse<{
 			taskId: string;
 			taskName: string;
@@ -522,7 +493,7 @@ export interface OmniFocusClient {
 
 	// Folders
 	createFolder(name: string, opts?: { parent?: string }): Promise<BridgeResponse<OFFolder>>;
-	listFolders(opts: FolderListOptions): Promise<BridgeResponse<(string | OFFolder)[]>>;
+	listFolders(opts: ListBase): Promise<BridgeResponse<(string | OFFolder)[]>>;
 
 	// Inbox
 	listInbox(limit?: number, opts?: { newestFirst?: boolean }): Promise<BridgeResponse<OFTask[]>>;

@@ -27,6 +27,13 @@ All notable changes to this project are documented here. The format follows
   | `forecast` | 6342 ms | 1176 ms |
   | `project list` | 1211 ms | 209 ms |
   | `stats` | 1795 ms | 691 ms |
+  | `project list --full` | 17618 ms | 1264 ms |
+  | `project list --count` | 4373 ms | 306 ms |
+  | `review` | 3281 ms | 339 ms |
+
+  The last three rows compare the base commit 79db694 with the current code on one database. The
+  base was measured in one run, the current code as the median of three runs. `review` takes
+  longer when the period has completed tasks: about 450 ms for 21 tasks and about 1300 ms for 209.
 
 ### Added
 

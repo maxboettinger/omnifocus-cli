@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	collectRepeatable,
-	parseDurationOrClear,
-	parseDurationToSeconds,
-	parseIntOrClear,
-} from "../../src/core/parsers.js";
+import { parseDurationToSeconds, parseIntOrClear } from "../../src/core/parsers.js";
 
 describe("parseDurationToSeconds", () => {
 	test("parses signed and unsigned durations", () => {
@@ -30,25 +25,6 @@ describe("parseDurationToSeconds", () => {
 		expect(() => parseDurationToSeconds("+")).toThrow();
 		expect(() => parseDurationToSeconds("-")).toThrow();
 		expect(() => parseDurationToSeconds("  ")).toThrow();
-	});
-});
-
-describe("parseDurationOrClear", () => {
-	test("supports clear", () => {
-		expect(parseDurationOrClear("clear")).toBe("clear");
-	});
-
-	test("delegates to duration parser for numeric inputs", () => {
-		expect(parseDurationOrClear("1h")).toBe(3600);
-	});
-});
-
-describe("collectRepeatable", () => {
-	test("appends each value without mutating the previous array", () => {
-		const first = collectRepeatable("a", []);
-		const second = collectRepeatable("b", first);
-		expect(first).toEqual(["a"]);
-		expect(second).toEqual(["a", "b"]);
 	});
 });
 

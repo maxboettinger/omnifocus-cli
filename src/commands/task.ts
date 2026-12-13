@@ -16,12 +16,7 @@ import {
 } from "../core/output.js";
 import { collectRepeatable, parseIntOption } from "../core/parsers.js";
 import { resolveTaskId, resolveTaskRef } from "../core/short-ids.js";
-import type {
-	BridgeCandidate,
-	OmniFocusClient,
-	TaskCompleteResult,
-	TaskFilter,
-} from "../core/types.js";
+import type { OmniFocusClient, TaskCompleteResult, TaskFilter } from "../core/types.js";
 import { runAction } from "./action.js";
 import { registerNotificationCommands } from "./notification.js";
 import { limitOption, requireConfirm } from "./options/common.js";
@@ -305,19 +300,31 @@ function registerComplete(parent: Command, client: OmniFocusClient): void {
 			}
 
 			// Several references: report every one, then fail if any failed.
-			const outcomes: RefOutcome[] = [];
+			const results: unknown[] = [];
+			let failed = false;
 			for (const ref of refs) {
 				const outcome = await completeOne(ref);
-				outcomes.push(outcome);
+				if (outcome.ok) {
+					results.push({ ref, ok: true, ...outcome.data });
+				} else {
+					failed = true;
+					const { message, candidates } = outcome.error;
+					results.push({
+						ref,
+						ok: false,
+						error: message,
+						...(candidates && candidates.length > 0 ? { candidates } : {}),
+					});
+				}
 				if (ctx.format === "human") {
 					if (outcome.ok) confirm(outcome.data);
 					else outputError(outcome.error);
 				}
 			}
 
-			if (ctx.format === "json") outputJson(outcomes.map(toJsonResult));
+			if (ctx.format === "json") outputJson(results);
 
-			if (outcomes.some((o) => !o.ok)) process.exit(1);
+			if (failed) process.exit(1);
 		}),
 	);
 }
@@ -328,19 +335,4 @@ function confirm(data: TaskCompleteResult): void {
 		data.name,
 		data.id,
 	);
-}
-
-type JsonResult =
-	| ({ ref: string | undefined; ok: true } & TaskCompleteResult)
-	| { ref: string | undefined; ok: false; error: string; candidates?: BridgeCandidate[] };
-
-function toJsonResult(outcome: RefOutcome): JsonResult {
-	if (outcome.ok) return { ref: outcome.ref, ok: true, ...outcome.data };
-	const { message, candidates } = outcome.error;
-	return {
-		ref: outcome.ref,
-		ok: false,
-		error: message,
-		...(candidates && candidates.length > 0 ? { candidates } : {}),
-	};
 }

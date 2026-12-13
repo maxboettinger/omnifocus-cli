@@ -9,26 +9,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeElementArray, runBridge } from "./bridge-harness.js";
+import { jxaTask, makeElementArray, runBridge } from "./bridge-harness.js";
 
-function forecastTask(
-	name: string,
-	overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
-	return {
-		name,
-		id: `id-${name}`,
-		note: "",
-		dueDate: null,
-		deferDate: null,
-		plannedDate: null,
-		flagged: false,
-		estimatedMinutes: null,
-		completed: false,
-		effectivelyCompleted: false,
-		effectivelyDropped: false,
-		...overrides,
-	};
+function forecastTask(name: string, overrides: Record<string, unknown> = {}) {
+	return jxaTask(name, { effectivelyCompleted: false, effectivelyDropped: false, ...overrides });
 }
 
 function bucketNames(data: unknown, bucket: string): string[] {
@@ -84,17 +68,7 @@ describe("forecast effective-status filtering", () => {
 		// not break the forecast — behavior degrades to the plain flag.
 		const legacyDoc = {
 			flattenedTasks: makeElementArray([
-				{
-					name: "legacy-overdue",
-					id: "id-legacy",
-					note: "",
-					dueDate: yesterday,
-					deferDate: null,
-					plannedDate: null,
-					flagged: false,
-					estimatedMinutes: null,
-					completed: false,
-				},
+				jxaTask("legacy-overdue", { id: "id-legacy", dueDate: yesterday }),
 			]),
 		};
 		const response = runBridge(legacyDoc, "forecast", {});

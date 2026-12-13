@@ -31,8 +31,7 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 		runAction(async (ctx, ref: string | undefined) => {
 			const data = unwrapBridgeResponse(
 				await client.listTaskNotifications({
-					query: ref,
-					id: resolveTaskRef(ref, ctx.opts.id as string | undefined).id,
+					...resolveTaskRef(ref, ctx.opts.id as string | undefined),
 				}),
 			);
 			ctx.emit(data, () => {
@@ -85,8 +84,7 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 				}
 				const data = unwrapBridgeResponse(
 					await client.addTaskNotification({
-						query: ref,
-						id: resolveTaskRef(ref, ctx.opts.id as string | undefined).id,
+						...resolveTaskRef(ref, ctx.opts.id as string | undefined),
 						kind,
 						at,
 						offsetSeconds,
@@ -123,8 +121,7 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 
 				const data = unwrapBridgeResponse(
 					await client.updateTaskNotification({
-						query: ref,
-						id: resolveTaskRef(ref, ctx.opts.id as string | undefined).id,
+						...resolveTaskRef(ref, ctx.opts.id as string | undefined),
 						notificationId,
 						at,
 						offsetSeconds,
@@ -147,8 +144,7 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 				}
 				const data = unwrapBridgeResponse(
 					await client.deleteTaskNotification({
-						query: ref,
-						id: resolveTaskRef(ref, ctx.opts.id as string | undefined).id,
+						...resolveTaskRef(ref, ctx.opts.id as string | undefined),
 						notificationId,
 					}),
 				);
@@ -167,8 +163,7 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 				requireConfirm(ctx.opts, "task notification clear");
 				const data = unwrapBridgeResponse(
 					await client.clearTaskNotifications({
-						query: ref,
-						id: resolveTaskRef(ref, ctx.opts.id as string | undefined).id,
+						...resolveTaskRef(ref, ctx.opts.id as string | undefined),
 						confirm: true,
 					}),
 				);

@@ -7,7 +7,12 @@ import {
 	outputProjectList,
 	outputSuccess,
 } from "../core/output.js";
-import type { OmniFocusClient } from "../core/types.js";
+import type {
+	OmniFocusClient,
+	ProjectCreateOptions,
+	ProjectListOptions,
+	ProjectUpdateOptions,
+} from "../core/types.js";
 import { bold } from "../core/ui/colors.js";
 import { runAction } from "./action.js";
 import { listQueryOptions, requireConfirm } from "./options/common.js";
@@ -31,11 +36,7 @@ export function registerProjectCommands(parent: Command, client: OmniFocusClient
 				const data = unwrapBridgeResponse(
 					await client.createProject({
 						name,
-						folder: ctx.opts.folder as string | undefined,
-						status: ctx.opts.status as string | undefined,
-						sequential: ctx.opts.sequential as boolean | undefined,
-						note: ctx.opts.note as string | undefined,
-						flag: ctx.opts.flag as boolean | undefined,
+						...(ctx.opts as Omit<ProjectCreateOptions, "name">),
 					}),
 				);
 				ctx.emit(data, (d) => {
@@ -58,16 +59,9 @@ export function registerProjectCommands(parent: Command, client: OmniFocusClient
 	});
 	list.action(
 		runAction(async (ctx) => {
+			const { search, count, activeOnly, limit, ...rest } = ctx.opts as ProjectListOptions;
 			const data = unwrapBridgeResponse(
-				await client.listProjects({
-					search: ctx.opts.search as string | undefined,
-					count: ctx.opts.count as boolean | undefined,
-					activeOnly: ctx.opts.activeOnly as boolean | undefined,
-					limit: ctx.opts.limit as number | undefined,
-					status: ctx.opts.status as string | undefined,
-					folder: ctx.opts.folder as string | undefined,
-					full: ctx.opts.full as boolean | undefined,
-				}),
+				await client.listProjects({ search, count, activeOnly, limit, ...rest }),
 			);
 			outputProjectList(data, ctx.format);
 		}),
@@ -99,19 +93,7 @@ export function registerProjectCommands(parent: Command, client: OmniFocusClient
 		.action(
 			runAction(async (ctx, ref: string | undefined) => {
 				const data = unwrapBridgeResponse(
-					await client.updateProject({
-						query: ref,
-						id: ctx.opts.id as string | undefined,
-						name: ctx.opts.name as string | undefined,
-						note: ctx.opts.note as string | undefined,
-						noteAppend: ctx.opts.noteAppend as string | undefined,
-						status: ctx.opts.status as string | undefined,
-						folder: ctx.opts.folder as string | undefined,
-						sequential: ctx.opts.sequential as boolean | undefined,
-						parallel: ctx.opts.parallel as boolean | undefined,
-						flag: ctx.opts.flag as boolean | undefined,
-						unflag: ctx.opts.unflag as boolean | undefined,
-					}),
+					await client.updateProject({ query: ref, ...(ctx.opts as ProjectUpdateOptions) }),
 				);
 				ctx.emit(data, (d) => outputChanges("project", d.project.name, d.changes));
 			}),

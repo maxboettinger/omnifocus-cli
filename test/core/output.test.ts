@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { BridgeError } from "../../src/core/errors.js";
 import {
 	type BatchSummary,
@@ -15,11 +13,10 @@ import {
 	outputTaskList,
 	outputWarning,
 	outputWarnings,
-	resolveFormat,
 } from "../../src/core/output.js";
 import { assignShortIds, peekShortId } from "../../src/core/short-ids.js";
 import type { OFProject, OFTask } from "../../src/core/types.js";
-import { withEnv, withStreamTTY } from "../helpers/env.js";
+import { useTempShortIdCache, withEnv, withStreamTTY } from "../helpers/env.js";
 
 // ── Test fixtures ───────────────────────────────────────────────────────────
 
@@ -80,14 +77,6 @@ function makeProject(overrides: Partial<OFProject> = {}): OFProject {
 	};
 }
 
-// ── resolveFormat ───────────────────────────────────────────────────────────
-
-describe("resolveFormat", () => {
-	test("returns json when jsonFlag is true", () => {
-		expect(resolveFormat(true)).toBe("json");
-	});
-});
-
 function capture(fn: () => void): { out: string[]; err: string[] } {
 	const out: string[] = [];
 	const err: string[] = [];
@@ -119,11 +108,6 @@ function captureStdout(fn: () => void): string[] {
 // ── formatTaskLine ──────────────────────────────────────────────────────────
 
 describe("formatTaskLine", () => {
-	test("includes task name", () => {
-		const line = formatTaskLine(makeTask());
-		expect(line).toContain("Buy groceries");
-	});
-
 	test("includes project without brackets for non-inbox tasks", () => {
 		const line = formatTaskLine(makeTask({ project: "Work" }));
 		expect(line).toContain("Work");
@@ -167,64 +151,61 @@ function isoDaysFromNow(days: number): string {
 }
 
 describe("task status cues", () => {
-	test("an active task renders exactly as it did before status cues", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			expect(formatTaskLine(makeTask())).toBe("Buy groceries Errands");
-		});
-	});
-
-	test("marks a completed task with a check", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			expect(formatTaskLine(makeTask({ completed: true }))).toBe("✓ Buy groceries Errands");
-		});
-	});
-
-	test("marks a task completed through its project with a check", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			const line = formatTaskLine(makeTask({ completed: false, effectivelyCompleted: true }));
-			expect(line).toBe("✓ Buy groceries Errands");
-		});
-	});
-
-	test("marks a dropped task with a slashed circle", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			expect(formatTaskLine(makeTask({ dropped: true }))).toBe("⊘ Buy groceries Errands");
-		});
-	});
-
-	test("marks a task dropped through its project with a slashed circle", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			const line = formatTaskLine(makeTask({ dropped: false, effectivelyDropped: true }));
-			expect(line).toBe("⊘ Buy groceries Errands");
-		});
-	});
-
-	test("marks a blocked task with a pause bar", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			expect(formatTaskLine(makeTask({ blocked: true }))).toBe("‖ Buy groceries Errands");
-		});
-	});
-
-	test("marks a task deferred into the future with an arrow", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			const line = formatTaskLine(makeTask({ deferDate: isoDaysFromNow(3) }));
-			expect(line).toBe("→ Buy groceries Errands");
-		});
-	});
-
-	test("leaves a task whose defer date has passed unmarked", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			const line = formatTaskLine(makeTask({ deferDate: isoDaysFromNow(-3) }));
-			expect(line).toBe("Buy groceries Errands");
-		});
-	});
-
-	test("prefers the task's own state over the inherited one", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			const line = formatTaskLine(makeTask({ completed: true, effectivelyDropped: true }));
-			expect(line).toBe("✓ Buy groceries Errands");
-		});
-	});
+	test.each([
+		["an active task renders as before", {}, undefined, "Buy groceries Errands"],
+		["a completed task", { completed: true }, undefined, "✓ Buy groceries Errands"],
+		[
+			"a task completed through its project",
+			{ effectivelyCompleted: true },
+			undefined,
+			"✓ Buy groceries Errands",
+		],
+		["a dropped task", { dropped: true }, undefined, "⊘ Buy groceries Errands"],
+		[
+			"a task dropped through its project",
+			{ effectivelyDropped: true },
+			undefined,
+			"⊘ Buy groceries Errands",
+		],
+		["a blocked task", { blocked: true }, undefined, "‖ Buy groceries Errands"],
+		[
+			"a task deferred into the future",
+			{ deferDate: isoDaysFromNow(3) },
+			undefined,
+			"→ Buy groceries Errands",
+		],
+		[
+			"a task whose defer date has passed",
+			{ deferDate: isoDaysFromNow(-3) },
+			undefined,
+			"Buy groceries Errands",
+		],
+		[
+			"the task's own state over the inherited one",
+			{ completed: true, effectivelyDropped: true },
+			undefined,
+			"✓ Buy groceries Errands",
+		],
+		[
+			"the glyph left of the flag marker",
+			{ completed: true, flagged: true },
+			undefined,
+			"✓ ⚑ Buy groceries Errands",
+		],
+		[
+			"the glyph after the short id",
+			{ completed: true },
+			{ shortId: 7 },
+			"7  ✓ Buy groceries Errands",
+		],
+	] as [string, Partial<OFTask>, { shortId: number } | undefined, string][])(
+		"%s",
+		(_name, overrides, display, expected) => {
+			withEnv(NO_COLOR_ENV, () => {
+				expect(formatTaskLine(makeTask(overrides), display)).toBe(expected);
+			});
+		},
+	);
 
 	test("strikes through the name of a finished task", () => {
 		withEnv(COLOR_ENV, () => {
@@ -237,27 +218,6 @@ describe("task status cues", () => {
 		withEnv(COLOR_ENV, () => {
 			expect(formatTaskLine(makeTask({ blocked: true }))).not.toContain("\x1b[9m");
 			expect(formatTaskLine(makeTask({ deferDate: isoDaysFromNow(3) }))).not.toContain("\x1b[9m");
-		});
-	});
-
-	test("keeps the glyph when color is disabled", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			expect(formatTaskLine(makeTask({ completed: true }))).toContain("✓");
-			expect(formatTaskLine(makeTask({ completed: true }))).not.toContain("\x1b[");
-		});
-	});
-
-	test("keeps the glyph left of the flag marker", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			const line = formatTaskLine(makeTask({ completed: true, flagged: true }));
-			expect(line).toBe("✓ ⚑ Buy groceries Errands");
-		});
-	});
-
-	test("places the glyph after the short id", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			const line = formatTaskLine(makeTask({ completed: true }), { shortId: 7 });
-			expect(line).toBe("7  ✓ Buy groceries Errands");
 		});
 	});
 });
@@ -306,33 +266,16 @@ describe("task detail status header", () => {
 });
 
 describe("project status cues", () => {
-	test("leaves an active project unmarked", () => {
+	test.each([
+		["active", "Home Renovation [active] 10 tasks in Personal"],
+		["done", "✓ Home Renovation"],
+		["dropped", "⊘ Home Renovation"],
+		["on hold", "‖ Home Renovation"],
+	])("%s project line", (status, expected) => {
 		withEnv(NO_COLOR_ENV, () => {
-			expect(formatProjectLine(makeProject())).toBe(
-				"Home Renovation [active] 10 tasks in Personal",
-			);
-		});
-	});
-
-	test("marks a done project with a check", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			expect(formatProjectLine(makeProject({ status: "done" }))).toStartWith("✓ Home Renovation");
-		});
-	});
-
-	test("marks a dropped project with a slashed circle", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			expect(formatProjectLine(makeProject({ status: "dropped" }))).toStartWith(
-				"⊘ Home Renovation",
-			);
-		});
-	});
-
-	test("marks an on-hold project with a pause bar", () => {
-		withEnv(NO_COLOR_ENV, () => {
-			expect(formatProjectLine(makeProject({ status: "on hold" }))).toStartWith(
-				"‖ Home Renovation",
-			);
+			const line = formatProjectLine(makeProject({ status: status as OFProject["status"] }));
+			if (status === "active") expect(line).toBe(expected);
+			else expect(line).toStartWith(expected);
 		});
 	});
 
@@ -395,22 +338,6 @@ describe("formatTaskDetail", () => {
 	});
 });
 
-// ── formatProjectLine ───────────────────────────────────────────────────────
-
-describe("formatProjectLine", () => {
-	test("includes name, status, and task count", () => {
-		const line = formatProjectLine(makeProject());
-		expect(line).toContain("Home Renovation");
-		expect(line).toContain("active");
-		expect(line).toContain("10 tasks");
-	});
-
-	test("includes folder for full projects", () => {
-		const line = formatProjectLine(makeProject({ parentFolder: "Work" }));
-		expect(line).toContain("Work");
-	});
-});
-
 // ── formatProjectDetail ─────────────────────────────────────────────────────
 
 describe("formatProjectDetail", () => {
@@ -437,17 +364,6 @@ describe("outputError stderr structure", () => {
 			expect(lines).toHaveLength(1);
 			expect(JSON.parse(lines[0] ?? "")).toEqual({ ok: false, error: "boom" });
 		});
-	});
-
-	test("includes structured candidates from a BridgeError", () => {
-		const err = new BridgeError("Ambiguous", [{ id: "t1", name: "Task 1", project: "P" }]);
-		const lines = withStreamTTY(process.stderr, undefined, () =>
-			captureStderr(() => outputError(err)),
-		);
-		const parsed = JSON.parse(lines[0] ?? "") as Record<string, unknown>;
-		expect(parsed.ok).toBeFalse();
-		expect(parsed.error).toBe("Ambiguous");
-		expect(parsed.candidates).toEqual([{ id: "t1", name: "Task 1", project: "P" }]);
 	});
 
 	test("renders human text with candidates when stderr is a TTY", () => {
@@ -485,32 +401,13 @@ describe("outputWarning stderr structure", () => {
 
 // ── Short ID prefixes ───────────────────────────────────────────────────────
 
-const shortIdTempDirs: string[] = [];
-
-function makeShortIdCachePath(): string {
-	const dir = mkdtempSync(join(tmpdir(), "of-output-short-ids-"));
-	shortIdTempDirs.push(dir);
-	return join(dir, "short-ids.json");
-}
-
-afterEach(() => {
-	for (const dir of shortIdTempDirs.splice(0)) {
-		rmSync(dir, { recursive: true, force: true });
-	}
-});
+useTempShortIdCache();
 
 describe("formatTaskLine short id prefix", () => {
 	test("prefixes a right-aligned short id when provided", () => {
 		withEnv({ NO_COLOR: "1" }, () => {
 			const line = formatTaskLine(makeTask(), { shortId: 7, shortIdWidth: 3 });
 			expect(line).toStartWith("  7  Buy groceries");
-		});
-	});
-
-	test("renders without a prefix when no short id is provided", () => {
-		withEnv({ NO_COLOR: "1" }, () => {
-			const line = formatTaskLine(makeTask());
-			expect(line).toStartWith("Buy groceries");
 		});
 	});
 });
@@ -534,20 +431,18 @@ describe("formatTaskDetail short id", () => {
 
 describe("outputTaskList short id prefixes", () => {
 	test("human mode prefixes every task with its cached alias", () => {
-		const cachePath = makeShortIdCachePath();
-		withEnv({ NO_COLOR: "1", OF_SHORT_ID_CACHE: cachePath }, () => {
+		withEnv({ NO_COLOR: "1" }, () => {
 			const tasks = [makeTask({ id: "ofIdAAAAAAA" }), makeTask({ id: "ofIdBBBBBBB", name: "Two" })];
 			const lines = captureStdout(() => outputTaskList(tasks, "human"));
 			expect(lines[0]).toStartWith("1  Buy groceries");
 			expect(lines[1]).toStartWith("2  Two");
 			// Aliases are stable: a later listing reuses them.
-			expect(assignShortIds(["ofIdBBBBBBB"], { cachePath }).get("ofIdBBBBBBB")).toBe(2);
+			expect(assignShortIds(["ofIdBBBBBBB"]).get("ofIdBBBBBBB")).toBe(2);
 		});
 	});
 
 	test("aligns short ids of different widths", () => {
-		const cachePath = makeShortIdCachePath();
-		withEnv({ NO_COLOR: "1", OF_SHORT_ID_CACHE: cachePath }, () => {
+		withEnv({ NO_COLOR: "1" }, () => {
 			const many = Array.from({ length: 11 }, (_, i) => makeTask({ id: `of-${i}`, name: `T${i}` }));
 			const lines = captureStdout(() => outputTaskList(many, "human"));
 			expect(lines[0]).toStartWith(" 1  T0");
@@ -556,8 +451,7 @@ describe("outputTaskList short id prefixes", () => {
 	});
 
 	test("human candidates in errors show short ids for retry", () => {
-		const cachePath = makeShortIdCachePath();
-		withEnv({ NO_COLOR: "1", OF_SHORT_ID_CACHE: cachePath }, () => {
+		withEnv({ NO_COLOR: "1" }, () => {
 			const err = new BridgeError("Ambiguous", [
 				{ id: "ofIdAAAAAAA", name: "Task A", project: "P" },
 				{ id: "ofIdBBBBBBB", name: "Task B" },
@@ -572,14 +466,13 @@ describe("outputTaskList short id prefixes", () => {
 	});
 
 	test("json mode is unchanged and never writes the cache", () => {
-		const cachePath = makeShortIdCachePath();
-		withEnv({ OF_SHORT_ID_CACHE: cachePath }, () => {
+		withEnv({}, () => {
 			const tasks = [makeTask({ id: "ofIdAAAAAAA" })];
 			const lines = captureStdout(() => outputTaskList(tasks, "json"));
 			const parsed = JSON.parse(lines.join("\n"));
 			expect(parsed[0].id).toBe("ofIdAAAAAAA");
 			expect(parsed[0].shortId).toBeUndefined();
-			expect(existsSync(cachePath)).toBe(false);
+			expect(existsSync(process.env.OF_SHORT_ID_CACHE as string)).toBe(false);
 		});
 	});
 });

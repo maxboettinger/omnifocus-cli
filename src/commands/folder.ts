@@ -31,11 +31,7 @@ export function registerFolderCommands(parent: Command, client: OmniFocusClient)
 	list.action(
 		runAction(async (ctx) => {
 			const data = unwrapBridgeResponse(
-				await client.listFolders({
-					search: ctx.opts.search as string | undefined,
-					count: ctx.opts.count as boolean | undefined,
-					limit: ctx.opts.limit as number | undefined,
-				}),
+				await client.listFolders(ctx.opts as Parameters<OmniFocusClient["listFolders"]>[0]),
 			);
 			outputFolderList(data, ctx.format);
 		}),

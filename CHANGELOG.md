@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Removed
 
 - **Breaking:** the AI verbs `task breakdown` and `task why`, together with `--model`, the
@@ -111,6 +113,7 @@ First public release of `of`, a command-line interface for OmniFocus on macOS.
 - Confirmation guard (`--confirm`) on every destructive verb.
 - Actionable errors for missing Automation permission and a missing OmniFocus app.
 
-[Unreleased]: https://github.com/maxboettinger/omnifocus-cli/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/maxboettinger/omnifocus-cli/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/maxboettinger/omnifocus-cli/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/maxboettinger/omnifocus-cli/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/maxboettinger/omnifocus-cli/releases/tag/v0.1.0

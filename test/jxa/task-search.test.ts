@@ -16,22 +16,13 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeElementArray, makeJxaObject, runBridge } from "./bridge-harness.js";
-
-function task(name: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
-	return {
-		name,
-		id: `id-${name}`,
-		note: "",
-		completed: false,
-		dueDate: null,
-		deferDate: null,
-		flagged: false,
-		estimatedMinutes: null,
-		completionDate: null,
-		...overrides,
-	};
-}
+import {
+	jxaTask,
+	makeCountingList,
+	makeElementArray,
+	makeJxaObject,
+	runBridge,
+} from "./bridge-harness.js";
 
 function names(response: { data?: unknown }): string[] {
 	return (response.data as Array<{ name: string }>).map((t) => t.name);
@@ -41,10 +32,10 @@ describe("task.search", () => {
 	test("returns only incomplete matches, name matches before note matches, deduped by id", () => {
 		const doc = {
 			flattenedTasks: makeElementArray([
-				task("Buy widget"), // name match only
-				task("Other", { note: "remember to buy widget" }), // note match only
-				task("widget-both", { note: "widget note too" }), // matches both -> once
-				task("Widget done", { completed: true }), // name match but completed -> excluded
+				jxaTask("Buy widget"), // name match only
+				jxaTask("Other", { note: "remember to buy widget" }), // note match only
+				jxaTask("widget-both", { note: "widget note too" }), // matches both -> once
+				jxaTask("Widget done", { completed: true }), // name match but completed -> excluded
 			]),
 		};
 
@@ -56,7 +47,11 @@ describe("task.search", () => {
 
 	test("limit caps results", () => {
 		const doc = {
-			flattenedTasks: makeElementArray([task("apple-1"), task("apple-2"), task("apple-3")]),
+			flattenedTasks: makeElementArray([
+				jxaTask("apple-1"),
+				jxaTask("apple-2"),
+				jxaTask("apple-3"),
+			]),
 		};
 
 		const response = runBridge(doc, "task.search", { query: "apple", limit: 2 });
@@ -68,10 +63,10 @@ describe("task.search", () => {
 	test("completed matches are skipped even when they fill the front of the match set", () => {
 		const doc = {
 			flattenedTasks: makeElementArray([
-				task("task-a", { completed: true }),
-				task("task-b", { completed: true }),
-				task("task-c", { completed: true }),
-				task("task-d"),
+				jxaTask("task-a", { completed: true }),
+				jxaTask("task-b", { completed: true }),
+				jxaTask("task-c", { completed: true }),
+				jxaTask("task-d"),
 			]),
 		};
 
@@ -84,9 +79,9 @@ describe("task.search", () => {
 	test("note-match set is not consulted once name matches fill the limit", () => {
 		const doc = {
 			flattenedTasks: makeElementArray([
-				task("find-a"),
-				task("find-b"),
-				task("other", { note: "contains find too" }),
+				jxaTask("find-a"),
+				jxaTask("find-b"),
+				jxaTask("other", { note: "contains find too" }),
 			]),
 		};
 
@@ -97,7 +92,7 @@ describe("task.search", () => {
 	});
 
 	test("matches case-insensitively", () => {
-		const doc = { flattenedTasks: makeElementArray([task("Widget")]) };
+		const doc = { flattenedTasks: makeElementArray([jxaTask("Widget")]) };
 
 		const response = runBridge(doc, "task.search", { query: "WIDGET" });
 
@@ -106,33 +101,22 @@ describe("task.search", () => {
 	});
 
 	test("reads name/note/completed/id as one batch call per property, not per scanned task", () => {
-		const calls = { name: 0, note: 0, completed: 0, id: 0 };
 		const entries = [
-			task("task-a", { completed: true }),
-			task("task-b", { completed: true }),
-			task("task-c"),
+			jxaTask("task-a", { completed: true }),
+			jxaTask("task-b", { completed: true }),
+			jxaTask("task-c"),
 		];
-		function batchGetter(key: keyof typeof calls): () => unknown[] {
-			return () => {
-				calls[key]++;
-				return entries.map((e) => e[key] ?? null);
-			};
-		}
-		const flattenedTasks = (() => entries.map(makeJxaObject)) as unknown as CallableFunction &
-			Record<string, () => unknown>;
-		Object.defineProperty(flattenedTasks, "name", { value: batchGetter("name") });
-		Object.defineProperty(flattenedTasks, "note", { value: batchGetter("note") });
-		Object.defineProperty(flattenedTasks, "completed", { value: batchGetter("completed") });
-		Object.defineProperty(flattenedTasks, "id", { value: batchGetter("id") });
-		const doc = { flattenedTasks };
+		for (const entry of entries) makeJxaObject(entry);
+		const { specifier, batch } = makeCountingList(entries);
+		const doc = { flattenedTasks: specifier };
 
 		const response = runBridge(doc, "task.search", { query: "task" });
 
 		expect(response.ok).toBe(true);
 		expect(names(response)).toEqual(["task-c"]);
-		expect(calls.name).toBe(1);
-		expect(calls.completed).toBe(1);
-		expect(calls.id).toBe(1);
-		expect(calls.note).toBe(1);
+		expect(batch.name).toBe(1);
+		expect(batch.completed).toBe(1);
+		expect(batch.id).toBe(1);
+		expect(batch.note).toBe(1);
 	});
 });

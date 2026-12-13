@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { runBridge } from "./bridge-harness.js";
+import { runBridge, whoseByName } from "./bridge-harness.js";
 
 function parentTask(id: string, name: string, pushed: unknown[]) {
 	return {
@@ -29,6 +29,11 @@ function docWithParent(pushed: unknown[], inbox: unknown[]) {
 		flattenedProjects: () => [],
 		inboxTasks: { push: (t: unknown) => inbox.push(t) },
 	};
+}
+
+/** `byId` of a document that knows no task id. */
+function noSuchId(id: string): never {
+	throw new Error(`not found: ${id}`);
 }
 
 describe("task.create", () => {
@@ -85,19 +90,7 @@ describe("task.create", () => {
 		const pushed: unknown[] = [];
 		const parent = { ...parentTask("p1", "Parent", pushed), completed: () => false };
 		const doc = {
-			flattenedTasks: {
-				byId: (id: string) => {
-					throw new Error(`not found: ${id}`);
-				},
-				whose: (predicate: { name: string | { _contains: string } }) => {
-					const name = "parent";
-					const matches =
-						typeof predicate.name === "string"
-							? name === predicate.name.toLowerCase()
-							: name.includes(predicate.name._contains.toLowerCase());
-					return () => (matches ? [parent] : []);
-				},
-			},
+			flattenedTasks: { byId: noSuchId, whose: whoseByName([parent]) },
 			flattenedProjects: () => [],
 			inboxTasks: { push: () => {} },
 		};
@@ -123,11 +116,7 @@ describe("task.create", () => {
 			tasks: { push: (t: unknown) => pushed.push(t) },
 		};
 		const doc = {
-			flattenedTasks: {
-				byId: (id: string) => {
-					throw new Error(`not found: ${id}`);
-				},
-			},
+			flattenedTasks: { byId: noSuchId },
 			flattenedProjects: () => [project],
 			inboxTasks: { push: (t: unknown) => inbox.push(t) },
 		};
@@ -145,19 +134,7 @@ describe("task.create", () => {
 		const parent1 = { id: () => "id1", name: () => "Parent", completed: () => false };
 		const parent2 = { id: () => "id2", name: () => "Parent", completed: () => false };
 		const doc = {
-			flattenedTasks: {
-				byId: (id: string) => {
-					throw new Error(`not found: ${id}`);
-				},
-				whose: (predicate: { name: string | { _contains: string } }) => {
-					const name = "parent";
-					const matches =
-						typeof predicate.name === "string"
-							? name === predicate.name.toLowerCase()
-							: name.includes(predicate.name._contains.toLowerCase());
-					return () => (matches ? [parent1, parent2] : []);
-				},
-			},
+			flattenedTasks: { byId: noSuchId, whose: whoseByName([parent1, parent2]) },
 			flattenedProjects: () => [],
 			inboxTasks: { push: () => {} },
 		};

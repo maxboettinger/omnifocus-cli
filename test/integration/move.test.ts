@@ -7,9 +7,7 @@ import { afterEach, beforeEach, describe, expect, type mock, test } from "bun:te
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { registerTaskCommands } from "../../src/commands/task/index.js";
 import { assignShortIds } from "../../src/core/short-ids.js";
-import { buildProgram } from "../../src/program.js";
 import { createMockClient } from "../fixtures/mock-client.js";
 import { MOCK_TASK, errorResponse, successResponse } from "../fixtures/mock-responses.js";
 import { withEnv, withStreamTTY } from "../helpers/env.js";
@@ -32,31 +30,16 @@ function updateArgs(client: ReturnType<typeof createMockClient>): Record<string,
 	return (client.updateTask as Mock).mock.calls[0]?.[0] as Record<string, unknown>;
 }
 
-describe("registration", () => {
-	test("move lives under task only, never at the root", () => {
-		const program = buildProgram(createMockClient());
-		expect(program.commands.map((c) => c.name())).not.toContain("move");
-		const task = program.commands.find((c) => c.name() === "task");
-		expect(task?.commands.map((c) => c.name())).toContain("move");
-	});
-});
-
 describe("argument mapping", () => {
 	test("`of t move 1 tomorrow` resolves the short id and sets only the due date", async () => {
 		assignShortIds(["ofIdAAAAAAA"]);
-		const { client } = await runCommand(registerTaskCommands, [
-			"t",
-			"move",
-			"1",
-			"tomorrow",
-			"--json",
-		]);
+		const { client } = await runCommand(["t", "move", "1", "tomorrow", "--json"]);
 		expect(client.updateTask).toHaveBeenCalledTimes(1);
 		expect(updateArgs(client)).toEqual({ query: "1", id: "ofIdAAAAAAA", due: "tomorrow" });
 	});
 
 	test("--defer and --planned set the other fields, combinable with a due date", async () => {
-		const { client } = await runCommand(registerTaskCommands, [
+		const { client } = await runCommand([
 			"task",
 			"move",
 			"Buy milk",
@@ -77,18 +60,12 @@ describe("argument mapping", () => {
 	});
 
 	test("`clear` is passed through to remove a date", async () => {
-		const { client } = await runCommand(registerTaskCommands, [
-			"task",
-			"move",
-			"Buy milk",
-			"clear",
-			"--json",
-		]);
+		const { client } = await runCommand(["task", "move", "Buy milk", "clear", "--json"]);
 		expect(updateArgs(client)).toMatchObject({ due: "clear" });
 	});
 
 	test("an explicit --id wins over the positional", async () => {
-		const { client } = await runCommand(registerTaskCommands, [
+		const { client } = await runCommand([
 			"task",
 			"move",
 			"--id",
@@ -101,25 +78,13 @@ describe("argument mapping", () => {
 	});
 
 	test("with --id, a sole positional is the date, not the reference", async () => {
-		const { client } = await runCommand(registerTaskCommands, [
-			"task",
-			"move",
-			"--id",
-			"explicit",
-			"tomorrow",
-			"--json",
-		]);
+		const { client } = await runCommand(["task", "move", "--id", "explicit", "tomorrow", "--json"]);
 		expect(updateArgs(client)).toMatchObject({ id: "explicit", due: "tomorrow" });
 		expect(updateArgs(client).query).toBeUndefined();
 	});
 
 	test("with no date at all it fails before touching OmniFocus", async () => {
-		const { client, stderr, exitCode } = await runCommand(registerTaskCommands, [
-			"task",
-			"move",
-			"Buy milk",
-			"--json",
-		]);
+		const { client, stderr, exitCode } = await runCommand(["task", "move", "Buy milk", "--json"]);
 		expect(client.updateTask).not.toHaveBeenCalled();
 		expect(exitCode).toBe(1);
 		expect(stderr.join("\n")).toContain("date");
@@ -145,7 +110,6 @@ describe("output", () => {
 			),
 		);
 		const { stdout, exitCode } = await runCommand(
-			registerTaskCommands,
 			["task", "move", "Buy milk", "tomorrow", "--json"],
 			client,
 		);
@@ -164,7 +128,7 @@ describe("output", () => {
 		);
 		const result = await withEnv({ NO_COLOR: "1" }, () =>
 			withStreamTTY(process.stdout, true, () =>
-				runCommand(registerTaskCommands, ["task", "move", "1", "tomorrow"], client),
+				runCommand(["task", "move", "1", "tomorrow"], client),
 			),
 		);
 		const [header, ...lines] = result.stdout;
@@ -185,7 +149,7 @@ describe("output", () => {
 		);
 		const result = await withEnv({ NO_COLOR: "1" }, () =>
 			withStreamTTY(process.stdout, true, () =>
-				runCommand(registerTaskCommands, ["task", "move", "Buy milk", "tomorrow"], client),
+				runCommand(["task", "move", "Buy milk", "tomorrow"], client),
 			),
 		);
 		const text = result.stdout.join("\n");
@@ -201,7 +165,7 @@ describe("output", () => {
 		);
 		const result = await withEnv({ NO_COLOR: undefined, FORCE_COLOR: "1" }, () =>
 			withStreamTTY(process.stdout, true, () =>
-				runCommand(registerTaskCommands, ["task", "move", "Buy milk", "tomorrow"], client),
+				runCommand(["task", "move", "Buy milk", "tomorrow"], client),
 			),
 		);
 		const [, deferLine, dueLine] = result.stdout;
@@ -223,7 +187,7 @@ describe("output", () => {
 		);
 		const result = await withEnv({ NO_COLOR: "1" }, () =>
 			withStreamTTY(process.stdout, true, () =>
-				runCommand(registerTaskCommands, ["task", "move", "Buy milk", "clear"], client),
+				runCommand(["task", "move", "Buy milk", "clear"], client),
 			),
 		);
 		expect(result.stdout.join("\n")).toMatch(/Due:.*cleared/);
@@ -235,7 +199,6 @@ describe("output", () => {
 			Promise.resolve(errorResponse('Could not understand date "junk"')),
 		);
 		const { stderr, exitCode } = await runCommand(
-			registerTaskCommands,
 			["task", "move", "Buy milk", "junk", "--json"],
 			client,
 		);

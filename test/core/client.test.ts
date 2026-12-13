@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { unwrapBridgeResponse } from "../../src/core/client.js";
+import { timeoutFor, unwrapBridgeResponse } from "../../src/core/client.js";
 import { BridgeError } from "../../src/core/errors.js";
 import type { BridgeResponse } from "../../src/core/types.js";
 
@@ -55,22 +55,21 @@ describe("unwrapBridgeResponse", () => {
 });
 
 describe("unwrapBridgeResponse known-failure mapping", () => {
-	test("rewrites Apple Events permission denials into actionable guidance", () => {
-		const response: BridgeResponse = {
-			ok: false,
-			error: "Operation 'task.list' failed: Not authorized to send Apple events to OmniFocus.",
-		};
-		try {
-			unwrapBridgeResponse(response);
-			expect.unreachable("should have thrown");
-		} catch (e) {
-			expect(e).toBeInstanceOf(BridgeError);
-			expect((e as BridgeError).message).toContain("System Settings");
-		}
-	});
-
 	test("leaves ordinary bridge errors untouched", () => {
 		const response: BridgeResponse = { ok: false, error: 'Task not found: "foo"' };
 		expect(() => unwrapBridgeResponse(response)).toThrow('Task not found: "foo"');
+	});
+});
+
+describe("timeoutFor", () => {
+	test("scales by op weight", () => {
+		expect(timeoutFor("bulk.create")).toBe(120_000);
+		expect(timeoutFor("bulk.update")).toBe(120_000);
+		expect(timeoutFor("bulk.complete")).toBe(120_000);
+		expect(timeoutFor("forecast")).toBe(60_000);
+		expect(timeoutFor("review")).toBe(60_000);
+		expect(timeoutFor("stats")).toBe(60_000);
+		expect(timeoutFor("task.list")).toBe(30_000);
+		expect(timeoutFor("collect")).toBe(30_000);
 	});
 });

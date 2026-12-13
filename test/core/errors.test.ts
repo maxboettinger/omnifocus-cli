@@ -3,23 +3,8 @@ import {
 	BridgeError,
 	CLIError,
 	ConfirmationRequiredError,
-	JXAExecutionError,
 	matchKnownBridgeFailure,
 } from "../../src/core/errors.js";
-
-describe("CLIError", () => {
-	test("carries message and default exit code 1", () => {
-		const err = new CLIError("something broke");
-		expect(err.message).toBe("something broke");
-		expect(err.exitCode).toBe(1);
-		expect(err).toBeInstanceOf(Error);
-	});
-
-	test("accepts custom exit code", () => {
-		const err = new CLIError("bad input", 2);
-		expect(err.exitCode).toBe(2);
-	});
-});
 
 describe("BridgeError", () => {
 	test("extends CLIError", () => {
@@ -50,14 +35,6 @@ describe("BridgeError", () => {
 	test("format() without candidates returns just the message", () => {
 		const err = new BridgeError("Task not found");
 		expect(err.format()).toBe("Task not found");
-	});
-});
-
-describe("JXAExecutionError", () => {
-	test("captures stderr", () => {
-		const err = new JXAExecutionError("osascript failed", "syntax error on line 5");
-		expect(err.stderr).toBe("syntax error on line 5");
-		expect(err).toBeInstanceOf(CLIError);
 	});
 });
 

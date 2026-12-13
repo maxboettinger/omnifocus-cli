@@ -1,14 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { bold, colorEnabled, dim, paint, red, strike } from "../../../src/core/ui/colors.js";
+import { bold, dim, paint, red, strike } from "../../../src/core/ui/colors.js";
 import { withEnv, withStreamTTY } from "../../helpers/env.js";
 
 const NO_ENV = { NO_COLOR: undefined, FORCE_COLOR: undefined };
 
-describe("colorEnabled", () => {
+/** Whether `paint` decorates text bound for `stream`. */
+const colored = (stream: NodeJS.WriteStream) => paint("\x1b[31m", "x", stream) !== "x";
+
+describe("color gating", () => {
 	test("is off when NO_COLOR is set, even on a TTY", () => {
 		withEnv({ NO_COLOR: "1", FORCE_COLOR: undefined }, () => {
 			withStreamTTY(process.stdout, true, () => {
-				expect(colorEnabled(process.stdout)).toBe(false);
+				expect(colored(process.stdout)).toBe(false);
 			});
 		});
 	});
@@ -16,7 +19,7 @@ describe("colorEnabled", () => {
 	test("is on when FORCE_COLOR is set, even when piped", () => {
 		withEnv({ NO_COLOR: undefined, FORCE_COLOR: "1" }, () => {
 			withStreamTTY(process.stdout, false, () => {
-				expect(colorEnabled(process.stdout)).toBe(true);
+				expect(colored(process.stdout)).toBe(true);
 			});
 		});
 	});
@@ -24,7 +27,7 @@ describe("colorEnabled", () => {
 	test("FORCE_COLOR=0 does not force color on", () => {
 		withEnv({ NO_COLOR: undefined, FORCE_COLOR: "0" }, () => {
 			withStreamTTY(process.stdout, false, () => {
-				expect(colorEnabled(process.stdout)).toBe(false);
+				expect(colored(process.stdout)).toBe(false);
 			});
 		});
 	});
@@ -32,10 +35,10 @@ describe("colorEnabled", () => {
 	test("otherwise follows the stream's own TTY state", () => {
 		withEnv(NO_ENV, () => {
 			withStreamTTY(process.stderr, true, () => {
-				expect(colorEnabled(process.stderr)).toBe(true);
+				expect(colored(process.stderr)).toBe(true);
 			});
 			withStreamTTY(process.stderr, false, () => {
-				expect(colorEnabled(process.stderr)).toBe(false);
+				expect(colored(process.stderr)).toBe(false);
 			});
 		});
 	});

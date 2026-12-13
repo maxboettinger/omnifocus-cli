@@ -107,14 +107,13 @@ export async function executeBridge<T = unknown>(
 			if (!stdout.trim()) {
 				throw new JXAExecutionError(
 					matchKnownBridgeFailure(stderr) ?? `JXA execution failed: ${stderr.trim()}`,
-					stderr,
 				);
 			}
 		}
 
 		const trimmed = stdout.trim();
 		if (!trimmed) {
-			throw new JXAExecutionError("JXA bridge returned empty response", "");
+			throw new JXAExecutionError("JXA bridge returned empty response");
 		}
 
 		const parsed: unknown = JSON.parse(trimmed);
@@ -124,10 +123,7 @@ export async function executeBridge<T = unknown>(
 			!("ok" in parsed) ||
 			typeof (parsed as { ok: unknown }).ok !== "boolean"
 		) {
-			throw new JXAExecutionError(
-				"JXA bridge returned malformed response (missing 'ok' field)",
-				trimmed,
-			);
+			throw new JXAExecutionError("JXA bridge returned malformed response (missing 'ok' field)");
 		}
 		return parsed as BridgeResponse<T>;
 	} catch (error) {
@@ -138,17 +134,15 @@ export async function executeBridge<T = unknown>(
 		if (err.killed || err.code === "ETIMEDOUT") {
 			throw new JXAExecutionError(
 				`OmniFocus did not respond within ${timeoutMs / 1000}s. Is it running?`,
-				"",
 			);
 		}
 
 		if (err.stderr) {
 			throw new JXAExecutionError(
 				matchKnownBridgeFailure(err.stderr) ?? `JXA execution failed: ${err.stderr.trim()}`,
-				err.stderr,
 			);
 		}
 
-		throw new JXAExecutionError(`JXA execution failed: ${err.message ?? "unknown error"}`, "");
+		throw new JXAExecutionError(`JXA execution failed: ${err.message ?? "unknown error"}`);
 	}
 }

@@ -17,12 +17,8 @@ import { bold, cyan, dim, green, red, strike, yellow } from "./ui/colors.js";
 
 // ── Format detection ────────────────────────────────────────────────────────
 
-/** Determine output format from CLI flags or environment. */
 export function resolveFormat(jsonFlag?: boolean): OutputFormat {
-	if (jsonFlag) return "json";
-	// If stdout is not a TTY (piped), default to json
-	if (!process.stdout.isTTY) return "json";
-	return "human";
+	return jsonFlag || !process.stdout.isTTY ? "json" : "human";
 }
 
 // ── JSON output ─────────────────────────────────────────────────────────────
@@ -257,41 +253,28 @@ export interface ShortIdDisplay {
 export function formatTaskLine(task: OFTask, display: ShortIdDisplay = {}): string {
 	const parts: string[] = [];
 
-	// Short numeric alias, right-aligned across the listing
-	if (display.shortId != null) {
-		const width = display.shortIdWidth ?? String(display.shortId).length;
-		parts.push(`${dim(String(display.shortId).padStart(width))} `);
-	}
+	if (display.shortId != null) parts.push(formatShortId(display.shortId, display.shortIdWidth));
 
 	// Status cue — absent for active tasks, so the default view is unchanged
 	const cue = taskStatusCue(task);
 	const glyph = statusGlyph(cue);
 	if (glyph) parts.push(glyph);
-
-	// Flagged indicator
 	if (task.flagged) parts.push("⚑");
-
-	// Name
 	parts.push(styleName(task.name, cue));
-
-	// Project (if not Inbox)
 	if (task.project && task.project !== "Inbox") {
 		parts.push(dim(task.project));
 	}
 
-	// Tags
 	if (task.tags.length > 0) {
 		parts.push(cyan(`[${task.tags.join(", ")}]`));
 	}
 
-	// Due date
 	if (task.dueDate) {
 		const dueStr = formatDateShort(task.dueDate);
 		const isOverdue = new Date(task.dueDate) < new Date();
 		parts.push(isOverdue ? red(`due:${dueStr}`) : yellow(`due:${dueStr}`));
 	}
 
-	// Estimate
 	if (task.estimatedMinutes) {
 		parts.push(dim(`${task.estimatedMinutes}min`));
 	}
@@ -371,7 +354,7 @@ export function outputTaskList(tasks: OFTask[], format: OutputFormat): void {
 	let aliases = new Map<string, number>();
 	let width = 0;
 	if (format !== "json" && tasks.length > 0) {
-		aliases = taskShortIds(tasks);
+		aliases = assignShortIds(tasks.map((t) => t.id));
 		width = shortIdColumnWidth(aliases);
 	}
 	outputList(tasks, format, "task", (task) =>
@@ -379,9 +362,14 @@ export function outputTaskList(tasks: OFTask[], format: OutputFormat): void {
 	);
 }
 
-/** Assign short numeric aliases for a set of tasks (human-mode rendering only). */
-export function taskShortIds(tasks: readonly Pick<OFTask, "id">[]): Map<string, number> {
-	return assignShortIds(tasks.map((t) => t.id));
+/** The dimmed alias, padded to `width` (default: its own length), plus one trailing space. */
+export function formatShortId(shortId: number, width = String(shortId).length): string {
+	return `${dim(String(shortId).padStart(width))} `;
+}
+
+/** Rounded percentage; 0 when `total` is 0. */
+export function percent(part: number, total: number): number {
+	return total > 0 ? Math.round((part / total) * 100) : 0;
 }
 
 /** Column width that right-aligns every alias in one listing. */
@@ -398,7 +386,7 @@ export function outputTaskDetail(task: OFTask, format: OutputFormat): void {
 		outputJson(task);
 		return;
 	}
-	const shortId = taskShortIds([task]).get(task.id);
+	const shortId = assignShortIds([task.id]).get(task.id);
 	console.log(formatTaskDetail(task, { shortId }));
 }
 
@@ -435,8 +423,7 @@ export function formatProjectDetail(project: OFProject): string {
 	if (project.tags.length > 0) lines.push(field("Tags", project.tags.join(", ")));
 
 	const remaining = project.taskCount - project.completedTaskCount;
-	const pct =
-		project.taskCount > 0 ? Math.round((project.completedTaskCount / project.taskCount) * 100) : 0;
+	const pct = percent(project.completedTaskCount, project.taskCount);
 	lines.push(`${dim("Tasks:")} ${remaining} remaining / ${project.taskCount} total (${pct}% done)`);
 
 	if (project.creationDate) lines.push(field("Created", formatDateLong(project.creationDate)));
@@ -520,7 +507,7 @@ export function outputMoved(task: OFTask, touched: readonly DateField[]): void {
 
 // ── Date helpers ────────────────────────────────────────────────────────────
 
-function formatDateShort(iso: string): string {
+export function formatDateShort(iso: string): string {
 	const d = new Date(iso);
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }

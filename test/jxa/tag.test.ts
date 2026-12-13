@@ -9,6 +9,8 @@
  * for 32 results. The fix batch-reads `.completed()` once via the `tasks`
  * *specifier* (`tag.tasks.completed()`, not `tag.tasks()`), matching the
  * pattern already used by `formatProject()`/`ops["task.list"]`/`ops["stats"]`.
+ * `tag.tasks` then batch-reads `tag.tasks.id()` and formats the surviving
+ * ids inside OmniFocus in one call.
  *
  * The fixtures below deliberately make the two access paths disagree:
  * materializing `tag.tasks()` (the old per-task-ref path) yields refs that
@@ -55,6 +57,9 @@ function makeTag(
 		tasks.map((t) => makeJxaObject({ ...t, completed: false }))) as unknown as CallableFunction &
 		Record<string, () => unknown>;
 	Object.defineProperty(specifier, "completed", { value: () => completedFlags });
+	Object.defineProperty(specifier, "id", { value: () => tasks.map((t) => t.id) });
+	// Registers each task with its real flag for the in-app formatter.
+	tasks.forEach((t, i) => makeJxaObject({ ...t, completed: completedFlags[i] }));
 	tag.tasks = specifier;
 	return tag;
 }

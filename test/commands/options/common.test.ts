@@ -1,17 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import {
-	confirmOption,
 	limitOption,
 	listQueryOptions,
-	readListQuery,
 	requireConfirm,
 } from "../../../src/commands/options/common.js";
 import { ConfirmationRequiredError } from "../../../src/core/errors.js";
 import { parseCommand } from "../../helpers/parse.js";
 
-describe("confirmOption / requireConfirm", () => {
+describe("requireConfirm", () => {
 	test("throws ConfirmationRequiredError naming the action when --confirm is absent", () => {
-		const { opts } = parseCommand((cmd) => confirmOption(cmd), []);
+		const { opts } = parseCommand((cmd) => cmd.option("--confirm"), []);
 		expect(() => requireConfirm(opts, "task delete")).toThrow(ConfirmationRequiredError);
 		expect(() => requireConfirm(opts, "task delete")).toThrow(
 			"task delete requires --confirm flag for safety",
@@ -19,7 +17,7 @@ describe("confirmOption / requireConfirm", () => {
 	});
 
 	test("passes when --confirm is given", () => {
-		const { opts } = parseCommand((cmd) => confirmOption(cmd), ["--confirm"]);
+		const { opts } = parseCommand((cmd) => cmd.option("--confirm"), ["--confirm"]);
 		expect(() => requireConfirm(opts, "task delete")).not.toThrow();
 	});
 });
@@ -38,7 +36,7 @@ describe("listQueryOptions", () => {
 			(cmd) => listQueryOptions(cmd, { count: "Include counts", activeOnly: "Only active" }),
 			["--search", "x", "--count", "--active-only", "--limit", "3"],
 		);
-		expect(readListQuery(opts)).toEqual({ search: "x", count: true, activeOnly: true, limit: 3 });
+		expect(opts).toEqual({ search: "x", count: true, activeOnly: true, limit: 3 });
 	});
 
 	test("omits --active-only when no label is given", () => {

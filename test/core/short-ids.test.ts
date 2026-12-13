@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	assignShortIds,
-	lookupShortId,
 	peekShortId,
 	resolveTaskId,
 	resolveTaskRef,
@@ -102,8 +101,8 @@ describe("assignShortIds", () => {
 		expect(aliases.get("new-4")).toBe(4);
 		expect(aliases.get("new-5")).toBe(5);
 		// Oldest entries were dropped to stay within the cap.
-		expect(lookupShortId(1, { cachePath })).toBeUndefined();
-		expect(lookupShortId(5, { cachePath })).toBe("new-5");
+		expect(resolveTaskId("1", { cachePath })).toBe("1");
+		expect(resolveTaskId("5", { cachePath })).toBe("new-5");
 	});
 
 	test("keeps currently listed tasks even when pruning", () => {
@@ -111,29 +110,8 @@ describe("assignShortIds", () => {
 		assignShortIds(["old-1", "old-2"], { cachePath, maxEntries: 2 });
 		const aliases = assignShortIds(["old-1", "new-3"], { cachePath, maxEntries: 2 });
 		expect(aliases.get("old-1")).toBe(1);
-		expect(lookupShortId(1, { cachePath })).toBe("old-1");
-		expect(lookupShortId(3, { cachePath })).toBe("new-3");
-	});
-});
-
-// ── lookupShortId ───────────────────────────────────────────────────────────
-
-describe("lookupShortId", () => {
-	test("returns the OmniFocus id for a known alias", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(lookupShortId(1, { cachePath })).toBe("ofIdAAAAAAA");
-	});
-
-	test("returns undefined for an unknown alias", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(lookupShortId(99, { cachePath })).toBeUndefined();
-	});
-
-	test("returns undefined when no cache file exists", () => {
-		const cachePath = makeCachePath();
-		expect(lookupShortId(1, { cachePath })).toBeUndefined();
+		expect(resolveTaskId("1", { cachePath })).toBe("old-1");
+		expect(resolveTaskId("3", { cachePath })).toBe("new-3");
 	});
 });
 

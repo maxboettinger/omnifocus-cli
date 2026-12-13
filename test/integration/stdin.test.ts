@@ -4,13 +4,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { registerBulkCommands } from "../../src/commands/bulk/index.js";
-import { registerInboxCommands } from "../../src/commands/inbox/index.js";
 import { withStdin } from "../helpers/env.js";
-import { type Setup, runCommand } from "../helpers/run.js";
+import { runCommand } from "../helpers/run.js";
 
-function runWithTtyStdin(setup: Setup, argv: string[]) {
-	return withStdin({ isTTY: true }, () => runCommand(setup, argv));
+function runWithTtyStdin(argv: string[]) {
+	return withStdin({ isTTY: true }, () => runCommand(argv));
 }
 
 describe("stdin TTY guard", () => {
@@ -20,18 +18,17 @@ describe("stdin TTY guard", () => {
 	// instead of letting it propagate as a rejection.
 	const cases: Array<{
 		name: string;
-		setup: Setup;
 		argv: string[];
 	}> = [
-		{ name: "bulk add", setup: registerBulkCommands, argv: ["bulk", "add"] },
-		{ name: "bulk update", setup: registerBulkCommands, argv: ["bulk", "update"] },
-		{ name: "bulk complete", setup: registerBulkCommands, argv: ["bulk", "complete"] },
-		{ name: "inbox process-many", setup: registerInboxCommands, argv: ["inbox", "process-many"] },
+		{ name: "bulk add", argv: ["bulk", "add"] },
+		{ name: "bulk update", argv: ["bulk", "update"] },
+		{ name: "bulk complete", argv: ["bulk", "complete"] },
+		{ name: "inbox process-many", argv: ["inbox", "process-many"] },
 	];
 
-	for (const { name, setup, argv } of cases) {
+	for (const { name, argv } of cases) {
 		test(`${name} errors immediately when stdin is a TTY`, async () => {
-			const { stderr, exitCode } = await runWithTtyStdin(setup, argv);
+			const { stderr, exitCode } = await runWithTtyStdin(argv);
 			expect(exitCode).toBe(1);
 			expect(stderr.some((line) => /No input on stdin.*\| of /s.test(line))).toBeTrue();
 		});

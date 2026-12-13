@@ -10,17 +10,9 @@
  * live one level down in `./ui/` and know nothing about entities.
  */
 
-import type { Plan, PlanNode } from "./ai/plan.js";
 import { BridgeError, type CLIError } from "./errors.js";
 import { assignShortIds, peekShortId } from "./short-ids.js";
-import type {
-	CreateTreeResult,
-	OFFolder,
-	OFProject,
-	OFProjectCompact,
-	OFTask,
-	OutputFormat,
-} from "./types.js";
+import type { OFFolder, OFProject, OFProjectCompact, OFTask, OutputFormat } from "./types.js";
 import { bold, cyan, dim, green, red, strike, yellow } from "./ui/colors.js";
 
 // ── Format detection ────────────────────────────────────────────────────────
@@ -227,6 +219,32 @@ function styleName(name: string, cue: StatusCue): string {
 	return dim(strike(name));
 }
 
+// ── List skeleton ───────────────────────────────────────────────────────────
+
+/** JSON branch, empty text, one line per item and the count footer of every list. */
+function outputList<T>(
+	items: readonly T[],
+	format: OutputFormat,
+	noun: string,
+	render: (item: T) => string,
+): void {
+	if (format === "json") {
+		outputJson(items);
+		return;
+	}
+	if (items.length === 0) {
+		console.log(dim(`No ${noun}s found.`));
+		return;
+	}
+	for (const item of items) console.log(render(item));
+	console.log(dim(`\n${items.length} ${noun}${items.length === 1 ? "" : "s"}`));
+}
+
+/** A dimmed "Label:" followed by its value, as every detail view prints it. */
+function field(label: string, value: string | number): string {
+	return `${dim(`${label}:`)} ${value}`;
+}
+
 // ── Task formatting ─────────────────────────────────────────────────────────
 
 /** Optional short-ID decoration for human-mode task rendering. */
@@ -291,22 +309,22 @@ export function formatTaskDetail(task: OFTask, display: ShortIdDisplay = {}): st
 	if (display.shortId != null) {
 		lines.push(`${dim("ID:")} ${display.shortId} ${dim(`(${task.id})`)}`);
 	} else {
-		lines.push(`${dim("ID:")} ${task.id}`);
+		lines.push(field("ID", task.id));
 	}
-	lines.push(`${dim("Project:")} ${task.project}`);
+	lines.push(field("Project", task.project));
 
-	if (task.note) lines.push(`${dim("Note:")} ${task.note}`);
-	if (task.dueDate) lines.push(`${dim("Due:")} ${formatDateLong(task.dueDate)}`);
-	if (task.deferDate) lines.push(`${dim("Defer:")} ${formatDateLong(task.deferDate)}`);
-	if (task.plannedDate) lines.push(`${dim("Planned:")} ${formatDateLong(task.plannedDate)}`);
-	if (task.flagged) lines.push(`${dim("Flagged:")} ${yellow("yes")}`);
+	if (task.note) lines.push(field("Note", task.note));
+	if (task.dueDate) lines.push(field("Due", formatDateLong(task.dueDate)));
+	if (task.deferDate) lines.push(field("Defer", formatDateLong(task.deferDate)));
+	if (task.plannedDate) lines.push(field("Planned", formatDateLong(task.plannedDate)));
+	if (task.flagged) lines.push(field("Flagged", yellow("yes")));
 	if (task.estimatedMinutes) lines.push(`${dim("Estimate:")} ${task.estimatedMinutes} min`);
-	if (task.tags.length > 0) lines.push(`${dim("Tags:")} ${task.tags.join(", ")}`);
+	if (task.tags.length > 0) lines.push(field("Tags", task.tags.join(", ")));
 	if (Array.isArray(task.notifications)) {
-		lines.push(`${dim("Notifications:")} ${task.notifications.length}`);
+		lines.push(field("Notifications", task.notifications.length));
 		for (const notification of task.notifications) {
 			const parts: string[] = [];
-			parts.push(formatNotificationKind(notification.kind));
+			parts.push(notification.kind);
 			if (notification.absoluteFireDate) {
 				parts.push(`at ${formatDateLong(notification.absoluteFireDate)}`);
 			}
@@ -322,9 +340,9 @@ export function formatTaskDetail(task: OFTask, display: ShortIdDisplay = {}): st
 	if (task.repetitionRule)
 		lines.push(`${dim("Repeat:")} ${task.repetitionRule.rule} (${task.repetitionRule.method})`);
 	if (task.sequential) lines.push(`${dim("Sequential:")} yes`);
-	if (task.parentTask) lines.push(`${dim("Parent:")} ${task.parentTask.name}`);
-	if (task.childCount > 0) lines.push(`${dim("Children:")} ${task.childCount}`);
-	if (task.creationDate) lines.push(`${dim("Created:")} ${formatDateLong(task.creationDate)}`);
+	if (task.parentTask) lines.push(field("Parent", task.parentTask.name));
+	if (task.childCount > 0) lines.push(field("Children", task.childCount));
+	if (task.creationDate) lines.push(field("Created", formatDateLong(task.creationDate)));
 
 	return lines.join("\n");
 }
@@ -350,22 +368,15 @@ function taskStatusHeader(task: OFTask, cue: StatusCue): string | undefined {
 }
 
 export function outputTaskList(tasks: OFTask[], format: OutputFormat): void {
-	if (format === "json") {
-		outputJson(tasks);
-		return;
+	let aliases = new Map<string, number>();
+	let width = 0;
+	if (format !== "json" && tasks.length > 0) {
+		aliases = taskShortIds(tasks);
+		width = shortIdColumnWidth(aliases);
 	}
-
-	if (tasks.length === 0) {
-		console.log(dim("No tasks found."));
-		return;
-	}
-
-	const aliases = taskShortIds(tasks);
-	const width = shortIdColumnWidth(aliases);
-	for (const task of tasks) {
-		console.log(formatTaskLine(task, { shortId: aliases.get(task.id), shortIdWidth: width }));
-	}
-	console.log(dim(`\n${tasks.length} task${tasks.length === 1 ? "" : "s"}`));
+	outputList(tasks, format, "task", (task) =>
+		formatTaskLine(task, { shortId: aliases.get(task.id), shortIdWidth: width }),
+	);
 }
 
 /** Assign short numeric aliases for a set of tasks (human-mode rendering only). */
@@ -413,23 +424,22 @@ export function formatProjectDetail(project: OFProject): string {
 	const cue = projectStatusCue(project.status);
 	const glyph = statusGlyph(cue);
 	lines.push(`${glyph ? `${glyph} ` : ""}${bold(styleName(project.name, cue))}`);
-	lines.push(`${dim("ID:")} ${project.id}`);
-	lines.push(`${dim("Status:")} ${project.status}`);
-	if (project.note) lines.push(`${dim("Note:")} ${project.note}`);
-	if (project.parentFolder) lines.push(`${dim("Folder:")} ${project.parentFolder}`);
-	if (project.dueDate) lines.push(`${dim("Due:")} ${formatDateLong(project.dueDate)}`);
-	if (project.deferDate) lines.push(`${dim("Defer:")} ${formatDateLong(project.deferDate)}`);
-	if (project.flagged) lines.push(`${dim("Flagged:")} ${yellow("yes")}`);
+	lines.push(field("ID", project.id));
+	lines.push(field("Status", project.status));
+	if (project.note) lines.push(field("Note", project.note));
+	if (project.parentFolder) lines.push(field("Folder", project.parentFolder));
+	if (project.dueDate) lines.push(field("Due", formatDateLong(project.dueDate)));
+	if (project.deferDate) lines.push(field("Defer", formatDateLong(project.deferDate)));
+	if (project.flagged) lines.push(field("Flagged", yellow("yes")));
 	if (project.sequential) lines.push(`${dim("Sequential:")} yes`);
-	if (project.tags.length > 0) lines.push(`${dim("Tags:")} ${project.tags.join(", ")}`);
+	if (project.tags.length > 0) lines.push(field("Tags", project.tags.join(", ")));
 
 	const remaining = project.taskCount - project.completedTaskCount;
 	const pct =
 		project.taskCount > 0 ? Math.round((project.completedTaskCount / project.taskCount) * 100) : 0;
 	lines.push(`${dim("Tasks:")} ${remaining} remaining / ${project.taskCount} total (${pct}% done)`);
 
-	if (project.creationDate)
-		lines.push(`${dim("Created:")} ${formatDateLong(project.creationDate)}`);
+	if (project.creationDate) lines.push(field("Created", formatDateLong(project.creationDate)));
 
 	return lines.join("\n");
 }
@@ -438,24 +448,9 @@ export function outputProjectList(
 	projects: (string | OFProjectCompact | OFProject)[],
 	format: OutputFormat,
 ): void {
-	if (format === "json") {
-		outputJson(projects);
-		return;
-	}
-
-	if (projects.length === 0) {
-		console.log(dim("No projects found."));
-		return;
-	}
-
-	for (const p of projects) {
-		if (typeof p === "string") {
-			console.log(p);
-		} else {
-			console.log(formatProjectLine(p));
-		}
-	}
-	console.log(dim(`\n${projects.length} project${projects.length === 1 ? "" : "s"}`));
+	outputList(projects, format, "project", (p) =>
+		typeof p === "string" ? p : formatProjectLine(p),
+	);
 }
 
 // ── Tag formatting ──────────────────────────────────────────────────────────
@@ -464,50 +459,21 @@ export function outputTagList(
 	tags: (string | { name: string; taskCount?: number })[],
 	format: OutputFormat,
 ): void {
-	if (format === "json") {
-		outputJson(tags);
-		return;
-	}
-
-	if (tags.length === 0) {
-		console.log(dim("No tags found."));
-		return;
-	}
-
-	for (const t of tags) {
-		if (typeof t === "string") {
-			console.log(t);
-		} else {
-			const count = t.taskCount != null ? dim(` (${t.taskCount} tasks)`) : "";
-			console.log(`${t.name}${count}`);
-		}
-	}
-	console.log(dim(`\n${tags.length} tag${tags.length === 1 ? "" : "s"}`));
+	outputList(tags, format, "tag", (t) =>
+		typeof t === "string"
+			? t
+			: `${t.name}${t.taskCount != null ? dim(` (${t.taskCount} tasks)`) : ""}`,
+	);
 }
 
 // ── Folder formatting ───────────────────────────────────────────────────────
 
 export function outputFolderList(folders: (string | OFFolder)[], format: OutputFormat): void {
-	if (format === "json") {
-		outputJson(folders);
-		return;
-	}
-
-	if (folders.length === 0) {
-		console.log(dim("No folders found."));
-		return;
-	}
-
-	for (const f of folders) {
-		if (typeof f === "string") {
-			console.log(f);
-		} else {
-			const parent = f.parentFolder ? dim(` in ${f.parentFolder}`) : "";
-			const count = f.projectCount != null ? dim(` (${f.projectCount} projects)`) : "";
-			console.log(`${f.name}${parent}${count}`);
-		}
-	}
-	console.log(dim(`\n${folders.length} folder${folders.length === 1 ? "" : "s"}`));
+	outputList(folders, format, "folder", (f) =>
+		typeof f === "string"
+			? f
+			: `${f.name}${f.parentFolder ? dim(` in ${f.parentFolder}`) : ""}${f.projectCount != null ? dim(` (${f.projectCount} projects)`) : ""}`,
+	);
 }
 
 // ── Changes list ────────────────────────────────────────────────────────────
@@ -552,97 +518,6 @@ export function outputMoved(task: OFTask, touched: readonly DateField[]): void {
 	}
 }
 
-// ── AI plan rendering ───────────────────────────────────────────────────────
-
-function orderLabel(sequential: boolean): string {
-	return sequential ? "in order" : "any order";
-}
-
-function typeWord(sequential: boolean): string {
-	return sequential ? "sequential" : "parallel";
-}
-
-/** One line per plan node, indented by depth: `<key>  <name> <meta…>` plus a dim note line. */
-export function formatPlanTree(tree: PlanNode[], depth = 0, out: string[] = []): string[] {
-	const indent = "  ".repeat(depth);
-	for (const node of tree) {
-		const parts: string[] = [`${indent}${dim(node.key)}`];
-		if (node.flag) parts.push("⚑");
-		parts.push(node.name);
-		if (node.children.length > 0) parts.push(dim(`(${orderLabel(node.sequential)})`));
-		if (node.estimateMinutes) parts.push(dim(`${node.estimateMinutes}min`));
-		if (node.tags.length > 0) parts.push(cyan(`[${node.tags.join(", ")}]`));
-		if (node.due) parts.push(yellow(`due:${node.due}`));
-		if (node.defer) parts.push(dim(`defer:${node.defer}`));
-		out.push(parts.join(" "));
-		if (node.note) out.push(`${indent}${" ".repeat(node.key.length)}  ${dim(node.note)}`);
-		formatPlanTree(node.children, depth + 1, out);
-	}
-	return out;
-}
-
-export interface PlanTarget {
-	name: string;
-	/** The target's current type, to point out when the plan would change it. */
-	sequential: boolean;
-	/** Direct subtasks that already exist and would be governed by the new type. */
-	existingChildren: number;
-}
-
-/** Human preview of a breakdown plan before anything is applied. */
-export function outputPlanTree(target: PlanTarget, plan: Plan, tree: PlanNode[]): void {
-	console.log(
-		`${bold(`Plan for: ${target.name}`)} ${dim(`— subtasks ${orderLabel(plan.sequential)}`)}`,
-	);
-	if (plan.sequential !== target.sequential) {
-		const n = target.existingChildren;
-		const affected = n > 0 ? `; ${n} existing subtask${n === 1 ? "" : "s"} affected` : "";
-		console.log(
-			yellow(
-				`! Changes the task from ${typeWord(target.sequential)} to ${typeWord(plan.sequential)}${affected}`,
-			),
-		);
-	}
-	if (plan.summary) console.log(dim(plan.summary));
-	console.log("");
-	for (const line of formatPlanTree(tree)) console.log(line);
-	const estimate = plan.tasks.reduce((sum, t) => sum + (t.estimateMinutes ?? 0), 0);
-	const count = plan.tasks.length;
-	console.log(
-		dim(
-			`\n${count} task${count === 1 ? "" : "s"}${estimate > 0 ? `, ~${estimate} min total` : ""}`,
-		),
-	);
-	if (plan.questions.length > 0) {
-		console.log(yellow("\nOpen questions:"));
-		for (const q of plan.questions) console.log(`  ${yellow("•")} ${q}`);
-	}
-}
-
-export interface TreeResultSummary {
-	created: number;
-	failed: number;
-}
-
-/** Human report after `task.createTree`: per-item ✓/✗ lines, warnings on stderr. */
-export function outputTreeResult(result: CreateTreeResult): TreeResultSummary {
-	const created = result.created.filter((c) => c.ok).length;
-	const failed = result.created.length - created;
-	const total = result.created.length;
-	const head = `Created ${created} of ${total} subtask${total === 1 ? "" : "s"} under ${bold(result.parent.name)}`;
-	console.log(failed === 0 ? `${green("✓")} ${head}` : `${yellow("!")} ${head}`);
-	for (const item of result.created) {
-		if (item.ok) console.log(`  ${green("✓")} ${dim(item.key)}  ${item.name}`);
-		else
-			console.log(
-				`  ${red("✗")} ${dim(item.key)}  ${item.name}${item.error ? `: ${item.error}` : ""}`,
-			);
-		for (const warning of item.warnings ?? []) outputWarning(`${item.name}: ${warning}`);
-	}
-	for (const warning of result.warnings) outputWarning(`${result.parent.name}: ${warning}`);
-	return { created, failed };
-}
-
 // ── Date helpers ────────────────────────────────────────────────────────────
 
 function formatDateShort(iso: string): string {
@@ -661,12 +536,6 @@ function formatDateLong(iso: string): string {
 		hour: "2-digit",
 		minute: "2-digit",
 	});
-}
-
-function formatNotificationKind(kind: "absolute" | "due-relative" | "unknown"): string {
-	if (kind === "absolute") return "absolute";
-	if (kind === "due-relative") return "due-relative";
-	return "unknown";
 }
 
 function formatDurationSeconds(totalSeconds: number): string {

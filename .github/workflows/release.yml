@@ -39,10 +39,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Lint, typecheck, test
-        run: |
-          bun run check
-          bun run typecheck
-          bun test
+        run: bun run verify
 
       - name: Build release archives
         run: scripts/build-release.sh

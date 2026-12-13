@@ -17,7 +17,7 @@
 
 import type { Command } from "commander";
 import { CLIError } from "../core/errors.js";
-import { outputError, resolveFormat } from "../core/output.js";
+import { outputError, outputJson, resolveFormat } from "../core/output.js";
 import type { OutputFormat } from "../core/types.js";
 
 export interface ActionContext {
@@ -25,8 +25,11 @@ export interface ActionContext {
 	format: OutputFormat;
 	/** Parsed options of the invoked command (local options only). */
 	opts: Record<string, unknown>;
-	/** The invoked Commander command, for `optsWithGlobals()` etc. */
-	cmd: Command;
+	/**
+	 * Print a result: `outputJson(data)` in JSON mode, else `human(data)`.
+	 * Usage: `ctx.emit(tasks, (t) => outputTaskList(t));`
+	 */
+	emit<T>(data: T, human: (data: T) => void): void;
 }
 
 export type ActionHandler<A extends unknown[]> = (
@@ -40,11 +43,13 @@ export function runAction<A extends unknown[]>(
 	return async (...args: unknown[]) => {
 		const cmd = args.pop() as Command;
 		const opts = args.pop() as Record<string, unknown>;
-		const format = resolveFormat(
-			(opts.json as boolean | undefined) || (cmd.optsWithGlobals().json as boolean | undefined),
-		);
+		const format = resolveFormat(cmd.optsWithGlobals().json as boolean | undefined);
+		const emit = <T>(data: T, human: (data: T) => void): void => {
+			if (format === "json") outputJson(data);
+			else human(data);
+		};
 		try {
-			await handler({ format, opts, cmd }, ...(args as A));
+			await handler({ format, opts, emit }, ...(args as A));
 		} catch (error) {
 			if (error instanceof CLIError) {
 				outputError(error);

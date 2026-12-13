@@ -6,26 +6,6 @@
 import { CLIError } from "./errors.js";
 
 /**
- * Read stdin to EOF. Fails fast when stdin is an interactive terminal —
- * otherwise the command would hang forever waiting for input.
- *
- * @param example - Example invocation shown in the error, e.g.
- *   `echo '[{"name":"Task"}]' | of bulk add`
- */
-export async function readStdin(example: string): Promise<string> {
-	if (process.stdin.isTTY) {
-		throw new CLIError(
-			`No input on stdin — this command reads a JSON payload from stdin.\nExample: ${example}`,
-		);
-	}
-	const chunks: Buffer[] = [];
-	for await (const chunk of process.stdin) {
-		chunks.push(chunk as Buffer);
-	}
-	return Buffer.concat(chunks).toString("utf-8");
-}
-
-/**
  * Read a JSON array payload from stdin and validate its shape. Every
  * stdin-driven verb (bulk add/update/complete, inbox process-many) goes
  * through here so the error wording is identical.
@@ -38,7 +18,15 @@ export async function readJsonArray<T>(
 	itemLabel: string,
 	validateItem?: (item: T, index: number) => string | undefined,
 ): Promise<T[]> {
-	const input = await readStdin(example);
+	// Fail fast on an interactive terminal: otherwise the command would hang waiting for EOF.
+	if (process.stdin.isTTY) {
+		throw new CLIError(
+			`No input on stdin — this command reads a JSON payload from stdin.\nExample: ${example}`,
+		);
+	}
+	const chunks: Buffer[] = [];
+	for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+	const input = Buffer.concat(chunks).toString("utf-8");
 	if (!input.trim()) {
 		throw new CLIError(`No input provided. Expected JSON array of ${itemLabel} on stdin.`);
 	}

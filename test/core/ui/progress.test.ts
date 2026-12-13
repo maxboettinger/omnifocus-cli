@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, type mock, test } from "bun:test";
-import {
-	DEFAULT_PROGRESS_LABEL,
-	isProgressEnabled,
-	setProgressEnabled,
-	withProgress,
-} from "../../../src/core/ui/progress.js";
-import { withSpinner } from "../../../src/core/ui/progress.js";
+import { setProgressEnabled, withProgress } from "../../../src/core/ui/progress.js";
 import { createMockClient } from "../../fixtures/mock-client.js";
 import { MOCK_TASK, errorResponse, successResponse } from "../../fixtures/mock-responses.js";
 import { withEnv } from "../../helpers/env.js";
@@ -44,14 +38,6 @@ function fakeStream(isTTY = true) {
 
 afterEach(() => {
 	setProgressEnabled(false);
-});
-
-describe("progress enablement", () => {
-	test("is off by default and toggles", () => {
-		expect(isProgressEnabled()).toBe(false);
-		setProgressEnabled(true);
-		expect(isProgressEnabled()).toBe(true);
-	});
 });
 
 describe("withProgress", () => {
@@ -131,20 +117,7 @@ describe("withProgress", () => {
 
 		await withEnv(INTERACTIVE_ENV, () => client.getTask("milk"));
 
-		expect(stream.writes.join("")).toContain(DEFAULT_PROGRESS_LABEL);
-	});
-
-	test("honors caller-provided labels", async () => {
-		setProgressEnabled(true);
-		const stream = fakeStream();
-		const client = withProgress(createMockClient(), {
-			stream,
-			labels: { getTask: "Finding that task…" },
-		});
-
-		await withEnv(INTERACTIVE_ENV, () => client.getTask("milk"));
-
-		expect(stream.writes.join("")).toContain("Finding that task…");
+		expect(stream.writes.join("")).toContain("Talking to OmniFocus…");
 	});
 
 	test("restores the cursor when the op rejects", async () => {
@@ -173,42 +146,5 @@ describe("withProgress", () => {
 
 		expect(result).toBe(failure);
 		expect(stream.writes.join("").endsWith(SHOW_CURSOR)).toBe(true);
-	});
-});
-
-describe("withSpinner", () => {
-	test("returns the function's result without drawing when disabled", async () => {
-		const stream = fakeStream();
-		const result = await withEnv(INTERACTIVE_ENV, () =>
-			withSpinner("Thinking…", async () => 42, stream as never),
-		);
-		expect(result).toBe(42);
-		expect(stream.writes).toEqual([]);
-	});
-
-	test("draws the label while the function runs and clears it afterwards", async () => {
-		setProgressEnabled(true);
-		const stream = fakeStream();
-		const result = await withEnv(INTERACTIVE_ENV, () =>
-			withSpinner(
-				"Thinking…",
-				() => new Promise<string>((resolve) => setTimeout(() => resolve("done"), 20)),
-				stream as never,
-			),
-		);
-		expect(result).toBe("done");
-		expect(stream.writes.join("")).toContain("Thinking…");
-		expect(stream.writes.join("")).toContain(SHOW_CURSOR);
-	});
-
-	test("stays silent on a non-interactive stream and still propagates rejections", async () => {
-		setProgressEnabled(true);
-		const stream = fakeStream(false);
-		await expect(
-			withEnv(INTERACTIVE_ENV, () =>
-				withSpinner("Thinking…", () => Promise.reject(new Error("boom")), stream as never),
-			),
-		).rejects.toThrow("boom");
-		expect(stream.writes).toEqual([]);
 	});
 });

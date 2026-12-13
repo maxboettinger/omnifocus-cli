@@ -53,12 +53,9 @@ export class BridgeError extends CLIError {
 
 /** osascript process failed (non-zero exit, timeout, etc.). */
 export class JXAExecutionError extends CLIError {
-	readonly stderr: string;
-
-	constructor(message: string, stderr: string) {
+	constructor(message: string) {
 		super(message);
 		this.name = "JXAExecutionError";
-		this.stderr = stderr;
 	}
 }
 

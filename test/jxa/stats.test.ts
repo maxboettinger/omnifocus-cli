@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeElementArray, runBridge } from "./bridge-harness.js";
+import { makeCountingList, makeElementArray, runBridge } from "./bridge-harness.js";
 
 interface StatsData {
 	tasks: Record<string, number>;
@@ -74,5 +74,33 @@ describe("stats", () => {
 		expect(response.ok).toBe(true);
 		const data = response.data as StatsData;
 		expect(data.projects).toEqual({ total: 4, active: 1, onHold: 1, completed: 1, dropped: 1 });
+	});
+});
+
+describe("stats batch reads", () => {
+	test("stats reads project status with one batch call", () => {
+		const list = makeCountingList([
+			{ status: "active status" },
+			{ status: "on hold status" },
+			{ status: "done status" },
+			{ status: "dropped status" },
+		]);
+		const response = runBridge(
+			{
+				flattenedTasks: makeElementArray([task()]),
+				inboxTasks: makeElementArray([task()]),
+				flattenedProjects: list.specifier,
+			},
+			"stats",
+		);
+		expect((response.data as StatsData).projects).toEqual({
+			total: 4,
+			active: 1,
+			onHold: 1,
+			completed: 1,
+			dropped: 1,
+		});
+		expect(list.batch.status).toBe(1);
+		expect(list.item.status ?? 0).toBe(0);
 	});
 });

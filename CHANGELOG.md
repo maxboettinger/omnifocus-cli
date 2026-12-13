@@ -6,6 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** the AI verbs `task breakdown` and `task why`, together with `--model`, the
+  OpenRouter configuration (`OPENROUTER_API_KEY`, `OF_AI_MODEL`, `OF_PROMPTS_DIR`, the `ai` block
+  in `config.json`), the overridable prompt files, the bridge ops `task.context` and
+  `task.createTree`, and the `@openrouter/sdk` dependency.
+
+### Changed
+
+- List commands format tasks inside OmniFocus with one call, and more reads are batched. Median
+  wall time of three live runs on one database, before and after:
+
+  | Command | Before | After |
+  | --- | --- | --- |
+  | `task list` | 6008 ms | 1152 ms |
+  | `task list --limit 200` | failed (exit 1) | 1860 ms |
+  | `task search a` | 13891 ms | 1023 ms |
+  | `inbox list` | 2435 ms | 443 ms |
+  | `forecast` | 6342 ms | 1176 ms |
+  | `project list` | 1211 ms | 209 ms |
+  | `stats` | 1795 ms | 691 ms |
+
+### Added
+
+- `bun run bench`: startup, binary, payload, stub round trip and test suite timings against
+  `scripts/bench-baseline.json`, plus read-only OmniFocus timings with `--live`.
+- `bun run test:live --confirm`: a smoke test against the real OmniFocus app that writes only
+  inside a temporary project it creates and deletes.
+
 ## [0.2.0] - 2026-09-03
 
 ### Added

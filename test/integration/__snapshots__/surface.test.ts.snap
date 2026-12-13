@@ -1,0 +1,1800 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`CLI surface pin help text of every command is unchanged 1`] = `
+{
+  "(root)": 
+"Usage: of [options] [command]
+
+Professional CLI for OmniFocus task management
+
+Options:
+  -V, --version          output the version number
+  --json                 Output in JSON format
+  -h, --help             display help for command
+
+Commands:
+  task|t                 Manage tasks
+  project|p              Manage projects
+  tag|g                  Manage tags
+  folder|f               Manage folders
+  inbox|i                Manage the inbox
+  bulk|b                 Bulk operations from stdin JSON
+  forecast|fc [options]  Show today's categorized task view
+  review [options]       Weekly review report
+  stats                  OmniFocus statistics overview
+  collect [options]      Collect recently completed tasks
+  completion <shell>     Output shell completion script
+  help [command]         display help for command
+"
+,
+  "bulk": 
+"Usage: of bulk|b [options] [command]
+
+Bulk operations from stdin JSON
+
+Options:
+  -h, --help            display help for command
+
+Commands:
+  add|a                 Create tasks from stdin JSON
+  update|u              Update tasks from stdin JSON
+  complete|c [options]  Complete tasks from stdin JSON
+  help [command]        display help for command
+"
+,
+  "bulk add": 
+"Usage: of bulk add|a [options]
+
+Create tasks from stdin JSON
+
+Options:
+  -h, --help  display help for command
+"
+,
+  "bulk complete": 
+"Usage: of bulk complete|c [options]
+
+Complete tasks from stdin JSON
+
+Options:
+  --incomplete  Mark tasks as incomplete instead
+  -h, --help    display help for command
+"
+,
+  "bulk update": 
+"Usage: of bulk update|u [options]
+
+Update tasks from stdin JSON
+
+Options:
+  -h, --help  display help for command
+"
+,
+  "collect": 
+"Usage: of collect [options]
+
+Collect recently completed tasks
+
+Options:
+  --days <n>  Number of days to look back (default: 7)
+  -h, --help  display help for command
+"
+,
+  "completion": 
+"Usage: of completion [options] <shell>
+
+Output shell completion script
+
+Arguments:
+  shell       Shell type (bash, zsh, fish)
+
+Options:
+  -h, --help  display help for command
+"
+,
+  "folder": 
+"Usage: of folder|f [options] [command]
+
+Manage folders
+
+Options:
+  -h, --help                display help for command
+
+Commands:
+  add|a [options] <folder>  Create a folder
+  list|l [options]          List folders
+  help [command]            display help for command
+"
+,
+  "folder add": 
+"Usage: of folder add|a [options] <folder>
+
+Create a folder
+
+Arguments:
+  folder             Folder name
+
+Options:
+  --parent <folder>  Parent folder name
+  -h, --help         display help for command
+"
+,
+  "folder list": 
+"Usage: of folder list|l [options]
+
+List folders
+
+Options:
+  --search <query>  Filter by name
+  --count           Include project counts
+  --limit <n>       Maximum number of results
+  -h, --help        display help for command
+"
+,
+  "forecast": 
+"Usage: of forecast|fc [options]
+
+Show today's categorized task view
+
+Options:
+  --days <n>           Number of days to include (default: 3)
+  --include-flagged    Include flagged tasks
+  --include-available  Include available tasks
+  -h, --help           display help for command
+"
+,
+  "inbox": 
+"Usage: of inbox|i [options] [command]
+
+Manage the inbox
+
+Options:
+  -h, --help                 display help for command
+
+Commands:
+  list|l [options]           List inbox items
+  add|a [options] <name>     Create a task, in the inbox unless --project or
+                             --parent is given
+  process|p [options] <ref>  Process an inbox item
+  process-many [options]     Process many inbox items from stdin JSON
+  help [command]             display help for command
+"
+,
+  "inbox add": 
+"Usage: of inbox add|a [options] <name>
+
+Create a task, in the inbox unless --project or --parent is given
+
+Arguments:
+  name                      Task name
+
+Options:
+  --due <date>              Due date
+  --defer <date>            Defer date
+  --planned <date>          Planned date
+  --note <text>             Task note
+  --tag <name>              Apply tag, repeatable (default: [])
+  --flag                    Flag the task
+  --estimate <minutes>      Estimated minutes
+  --project <name>          Create inside this project
+  --parent <ref>            Create as a subtask of this task, short id, name or
+                            OmniFocus id
+  --parent-id <id>          Create as a subtask of this task ID
+  --sequential              Make the task sequential
+  --repeat <rrule>          Repetition rule
+  --repeat-method <method>  Repetition method
+  -h, --help                display help for command
+"
+,
+  "inbox list": 
+"Usage: of inbox list|l [options]
+
+List inbox items
+
+Options:
+  --newest-first  Sort by creation date, newest first, before applying --limit
+  --limit <n>     Maximum number of results (default: 50)
+  -h, --help      display help for command
+"
+,
+  "inbox process": 
+"Usage: of inbox process|p [options] <ref>
+
+Process an inbox item
+
+Arguments:
+  ref                       Inbox item, short id or OmniFocus id
+
+Options:
+  --due <date>              Due date, or clear to remove
+  --defer <date>            Defer date, or clear to remove
+  --planned <date>          Planned date, or clear to remove
+  --name <name>             New name
+  --note <text>             Replace the note
+  --note-append <text>      Append to the note
+  --tag <name>              Apply tag, repeatable (default: [])
+  --remove-tag <name>       Remove tag, repeatable (default: [])
+  --flag                    Flag the task
+  --unflag                  Remove the flag
+  --estimate <minutes>      Estimated minutes, or clear to remove
+  --project <name>          Move to this project
+  --sequential              Make sequential
+  --parallel                Make parallel
+  --repeat <rrule>          Repetition rule, or clear to remove
+  --repeat-method <method>  Repetition method
+  --complete                Mark as complete
+  --delete                  Delete the item
+  --dry-run                 Show what would change without applying
+  --confirm                 Confirm deletion, required with --delete
+  -h, --help                display help for command
+"
+,
+  "inbox process-many": 
+"Usage: of inbox process-many [options]
+
+Process many inbox items from stdin JSON
+
+Options:
+  --confirm   Confirm deletion of any items with delete true
+  -h, --help  display help for command
+"
+,
+  "project": 
+"Usage: of project|p [options] [command]
+
+Manage projects
+
+Options:
+  -h, --help                               display help for command
+
+Commands:
+  add|a [options] <name>                   Create a project
+  list|l [options]                         List projects
+  show|s [options] <project>               Show project detail
+  update|u [options] [project]             Update a project
+  rename|r [options] <project> <new-name>  Rename a project
+  delete|d [options] <project>             Delete a project
+  help [command]                           display help for command
+"
+,
+  "project add": 
+"Usage: of project add|a [options] <name>
+
+Create a project
+
+Arguments:
+  name               Project name
+
+Options:
+  --folder <folder>  Parent folder
+  --status <status>  Project status
+  --sequential       Make the project sequential
+  --note <text>      Project note
+  --flag             Flag the project
+  -h, --help         display help for command
+"
+,
+  "project delete": 
+"Usage: of project delete|d [options] <project>
+
+Delete a project
+
+Arguments:
+  project     Project name or search query
+
+Options:
+  --id <id>   Project ID
+  --confirm   Confirm the destructive action, required for safety
+  -h, --help  display help for command
+"
+,
+  "project list": 
+"Usage: of project list|l [options]
+
+List projects
+
+Options:
+  --status <status>  Filter by status, active|done|onhold|dropped
+  --folder <folder>  Filter by folder
+  --full             Verbose output
+  --search <query>   Filter by name
+  --count            Include task counts
+  --active-only      Show only active projects
+  --limit <n>        Maximum number of results
+  -h, --help         display help for command
+"
+,
+  "project rename": 
+"Usage: of project rename|r [options] <project> <new-name>
+
+Rename a project
+
+Arguments:
+  project     Project name or search query
+  new-name    New project name
+
+Options:
+  --id <id>   Project ID
+  -h, --help  display help for command
+"
+,
+  "project show": 
+"Usage: of project show|s [options] <project>
+
+Show project detail
+
+Arguments:
+  project     Project name or search query
+
+Options:
+  --id <id>   Project ID
+  -h, --help  display help for command
+"
+,
+  "project update": 
+"Usage: of project update|u [options] [project]
+
+Update a project
+
+Arguments:
+  project               Project name or search query, omit with --id
+
+Options:
+  --id <id>             Project ID
+  --name <name>         New project name
+  --note <text>         Project note
+  --note-append <text>  Append to project note
+  --status <status>     Project status
+  --folder <folder>     Parent folder
+  --sequential          Make the project sequential
+  --parallel            Make the project parallel
+  --flag                Flag the project
+  --unflag              Remove flag from the project
+  -h, --help            display help for command
+"
+,
+  "review": 
+"Usage: of review [options]
+
+Weekly review report
+
+Options:
+  --days <n>  Number of days to review (default: 7)
+  -h, --help  display help for command
+"
+,
+  "stats": 
+"Usage: of stats [options]
+
+OmniFocus statistics overview
+
+Options:
+  -h, --help  display help for command
+"
+,
+  "tag": 
+"Usage: of tag|g [options] [command]
+
+Manage tags
+
+Options:
+  -h, --help                 display help for command
+
+Commands:
+  add|a <tag>                Create a tag
+  list|l [options]           List tags
+  tasks|t [options] <tag>    List tasks with this tag
+  rename|r <tag> <new-name>  Rename a tag
+  delete|d [options] <tag>   Delete a tag
+  help [command]             display help for command
+"
+,
+  "tag add": 
+"Usage: of tag add|a [options] <tag>
+
+Create a tag
+
+Arguments:
+  tag         Tag name
+
+Options:
+  -h, --help  display help for command
+"
+,
+  "tag delete": 
+"Usage: of tag delete|d [options] <tag>
+
+Delete a tag
+
+Arguments:
+  tag         Tag name
+
+Options:
+  --confirm   Confirm the destructive action, required for safety
+  -h, --help  display help for command
+"
+,
+  "tag list": 
+"Usage: of tag list|l [options]
+
+List tags
+
+Options:
+  --search <query>  Filter by name
+  --count           Include task counts
+  --active-only     Show only tags with active tasks
+  --limit <n>       Maximum number of results
+  -h, --help        display help for command
+"
+,
+  "tag rename": 
+"Usage: of tag rename|r [options] <tag> <new-name>
+
+Rename a tag
+
+Arguments:
+  tag         Current tag name
+  new-name    New tag name
+
+Options:
+  -h, --help  display help for command
+"
+,
+  "tag tasks": 
+"Usage: of tag tasks|t [options] <tag>
+
+List tasks with this tag
+
+Arguments:
+  tag          Tag name
+
+Options:
+  --limit <n>  Maximum number of results (default: 50)
+  -h, --help   display help for command
+"
+,
+  "task": 
+"Usage: of task|t [options] [command]
+
+Manage tasks
+
+Options:
+  -h, --help                       display help for command
+
+Commands:
+  add|a [options] <name>           Create a task, in the inbox unless --project
+                                   or --parent is given
+  list|l [options]                 List tasks
+  show|s [options] [ref]           Show task detail
+  search|f [options] [query]       Search tasks by keyword, or look one up by id
+  update|u [options] [ref]         Update a task
+  move|m [options] [ref] [due]     Reschedule a task due, defer or planned date
+  complete|c [options] [refs...]   Complete one or more tasks
+  tag|g [options] <ref> <tags...>  Apply tags to a task
+  delete|d [options] [ref]         Delete a task permanently
+  notification|n                   Manage task notifications
+  help [command]                   display help for command
+"
+,
+  "task add": 
+"Usage: of task add|a [options] <name>
+
+Create a task, in the inbox unless --project or --parent is given
+
+Arguments:
+  name                      Task name
+
+Options:
+  --due <date>              Due date
+  --defer <date>            Defer date
+  --planned <date>          Planned date
+  --note <text>             Task note
+  --tag <name>              Apply tag, repeatable (default: [])
+  --flag                    Flag the task
+  --estimate <minutes>      Estimated minutes
+  --project <name>          Create inside this project
+  --parent <ref>            Create as a subtask of this task, short id, name or
+                            OmniFocus id
+  --parent-id <id>          Create as a subtask of this task ID
+  --sequential              Make the task sequential
+  --repeat <rrule>          Repetition rule
+  --repeat-method <method>  Repetition method
+  -h, --help                display help for command
+"
+,
+  "task complete": 
+"Usage: of task complete|c [options] [refs...]
+
+Complete one or more tasks
+
+Arguments:
+  refs          Task reference: short id, name or OmniFocus ids, omit with --id
+
+Options:
+  --id <id>     Task ID, single task only
+  --incomplete  Mark as incomplete instead
+  -h, --help    display help for command
+"
+,
+  "task delete": 
+"Usage: of task delete|d [options] [ref]
+
+Delete a task permanently
+
+Arguments:
+  ref         Task reference: short id, name or OmniFocus id, omit with --id
+
+Options:
+  --id <id>   Task ID
+  --confirm   Confirm the destructive action, required for safety
+  -h, --help  display help for command
+"
+,
+  "task list": 
+"Usage: of task list|l [options]
+
+List tasks
+
+Options:
+  --filter <filter>  Filter type, inbox|available|flagged|due-soon|overdue|all
+                     (default: "available")
+  --limit <n>        Maximum number of results (default: 20)
+  -h, --help         display help for command
+"
+,
+  "task move": 
+"Usage: of task move|m [options] [ref] [due]
+
+Reschedule a task due, defer or planned date
+
+Arguments:
+  ref               Task reference: short id, name or OmniFocus id, omit with
+                    --id
+  due               New due date, e.g. tomorrow, 'fri 5pm', 2d, 2026-09-10,
+                    clear
+
+Options:
+  --id <id>         Task ID
+  --defer <date>    Defer date, or clear to remove
+  --planned <date>  Planned date, or clear to remove
+  -h, --help        display help for command
+"
+,
+  "task notification": 
+"Usage: of task notification|n [options] [command]
+
+Manage task notifications
+
+Options:
+  -h, --help                display help for command
+
+Commands:
+  list|l [options] [ref]    List notifications for a task
+  add|a [options] [ref]     Add a notification to a task
+  update|u [options] [ref]  Update a task notification
+  delete|d [options] [ref]  Delete a task notification
+  clear|c [options] [ref]   Delete all notifications from a task
+  help [command]            display help for command
+"
+,
+  "task notification add": 
+"Usage: of task notification add|a [options] [ref]
+
+Add a notification to a task
+
+Arguments:
+  ref                  Task reference: short id, name or OmniFocus id, omit with
+                       --id
+
+Options:
+  --id <id>            Task ID
+  --kind <kind>        Notification kind (absolute|due-relative)
+  --at <date>          Absolute fire date (required for absolute)
+  --offset <duration>  Relative offset (required for due-relative, e.g. -1h30m)
+  --repeat <duration>  Repeat interval duration (e.g. 1h, 30m, 1h30m)
+  -h, --help           display help for command
+"
+,
+  "task notification clear": 
+"Usage: of task notification clear|c [options] [ref]
+
+Delete all notifications from a task
+
+Arguments:
+  ref         Task reference: short id, name or OmniFocus id, omit with --id
+
+Options:
+  --id <id>   Task ID
+  --confirm   Confirm deletion of all notifications
+  -h, --help  display help for command
+"
+,
+  "task notification delete": 
+"Usage: of task notification delete|d [options] [ref]
+
+Delete a task notification
+
+Arguments:
+  ref                     Task reference: short id, name or OmniFocus id, omit
+                          with --id
+
+Options:
+  --id <id>               Task ID
+  --notification-id <id>  Notification ID
+  -h, --help              display help for command
+"
+,
+  "task notification list": 
+"Usage: of task notification list|l [options] [ref]
+
+List notifications for a task
+
+Arguments:
+  ref         Task reference: short id, name or OmniFocus id, omit with --id
+
+Options:
+  --id <id>   Task ID
+  -h, --help  display help for command
+"
+,
+  "task notification update": 
+"Usage: of task notification update|u [options] [ref]
+
+Update a task notification
+
+Arguments:
+  ref                        Task reference: short id, name or OmniFocus id,
+                             omit with --id
+
+Options:
+  --id <id>                  Task ID
+  --notification-id <id>     Notification ID
+  --at <date>                Absolute fire date
+  --offset <duration>        Relative offset duration
+  --repeat <duration|clear>  Repeat duration or 'clear'
+  -h, --help                 display help for command
+"
+,
+  "task search": 
+"Usage: of task search|f [options] [query]
+
+Search tasks by keyword, or look one up by id
+
+Arguments:
+  query        Search query, omit with --id
+
+Options:
+  --id <id>    Task ID or short id; returns exactly that task
+  --limit <n>  Maximum number of results (default: 50)
+  -h, --help   display help for command
+"
+,
+  "task show": 
+"Usage: of task show|s [options] [ref]
+
+Show task detail
+
+Arguments:
+  ref         Task reference: short id, name or OmniFocus id, omit with --id
+
+Options:
+  --id <id>   Task ID
+  -h, --help  display help for command
+"
+,
+  "task tag": 
+"Usage: of task tag|g [options] <ref> <tags...>
+
+Apply tags to a task
+
+Arguments:
+  ref         Task reference: short id, name or OmniFocus id
+  tags        Tags to apply
+
+Options:
+  --id <id>   Task ID
+  -h, --help  display help for command
+"
+,
+  "task update": 
+"Usage: of task update|u [options] [ref]
+
+Update a task
+
+Arguments:
+  ref                       Task reference: short id, name or OmniFocus id, omit
+                            with --id
+
+Options:
+  --id <id>                 Task ID
+  --due <date>              Due date, or clear to remove
+  --defer <date>            Defer date, or clear to remove
+  --planned <date>          Planned date, or clear to remove
+  --name <name>             New name
+  --note <text>             Replace the note
+  --note-append <text>      Append to the note
+  --tag <name>              Apply tag, repeatable (default: [])
+  --remove-tag <name>       Remove tag, repeatable (default: [])
+  --flag                    Flag the task
+  --unflag                  Remove the flag
+  --estimate <minutes>      Estimated minutes, or clear to remove
+  --project <name>          Move to this project
+  --sequential              Make sequential
+  --parallel                Make parallel
+  --repeat <rrule>          Repetition rule, or clear to remove
+  --repeat-method <method>  Repetition method
+  --complete                Mark as complete
+  --incomplete              Mark as incomplete
+  -h, --help                display help for command
+"
+,
+}
+`;
+
+exports[`CLI surface pin json mode: bridge call, stdout, stderr and exit code are unchanged 1`] = `
+[
+  "task add "Buy milk" | calls=[{"createTask":[{"name":"Buy milk","tags":[]}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task add "Buy milk" --due 2026-03-10 --defer 2026-03-08 --planned 2026-03-09 --note "A note" --tag urgent --tag home --flag --estimate 15 --project Errands --parent "Parent task" --parent-id parent-1 --sequential --repeat FREQ=WEEKLY --repeat-method fixed | calls=[{"createTask":[{"name":"Buy milk","note":"A note","due":"2026-03-10","defer":"2026-03-08","planned":"2026-03-09","tags":["urgent","home"],"flag":true,"estimate":15,"project":"Errands","parentId":"parent-1","sequential":true,"repeat":"FREQ=WEEKLY","repeatMethod":"fixed"}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task list | calls=[{"listTasks":[{"filter":"available","limit":20,"includeNotifications":true}]}] | exit=undefined | stdout=[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}] | stderr=",
+  "task list --filter overdue --limit 5 | calls=[{"listTasks":[{"filter":"overdue","limit":5,"includeNotifications":true}]}] | exit=undefined | stdout=[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}] | stderr=",
+  "task show x | calls=[{"getTask":["x",{"includeNotifications":true}]}] | exit=undefined | stdout={"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0} | stderr=",
+  "task show --id task-abc123 | calls=[{"getTask":["task-abc123",{"includeNotifications":true}]}] | exit=undefined | stdout={"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0} | stderr=",
+  "task update x | calls=[{"updateTask":[{"query":"x","tags":[],"removeTags":[]}]}] | exit=undefined | stdout={"id":"task-abc123","changes":["due: 2026-03-10"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task update --id task-abc123 --due 2026-03-10 --defer 2026-03-08 --planned 2026-03-09 --name "New name" --note "Replaced" --note-append "Appended" --tag urgent --remove-tag home --flag --estimate 20 --project Errands --sequential --repeat FREQ=DAILY --repeat-method fixed --complete | calls=[{"updateTask":[{"id":"task-abc123","name":"New name","note":"Replaced","noteAppend":"Appended","due":"2026-03-10","defer":"2026-03-08","planned":"2026-03-09","flag":true,"estimate":20,"tags":["urgent"],"removeTags":["home"],"project":"Errands","sequential":true,"repeat":"FREQ=DAILY","repeatMethod":"fixed","complete":true}]}] | exit=undefined | stdout={"id":"task-abc123","changes":["due: 2026-03-10"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task update x --unflag --parallel --incomplete --due clear --defer clear --planned clear --estimate clear --repeat clear | calls=[{"updateTask":[{"query":"x","due":"clear","defer":"clear","planned":"clear","unflag":true,"estimate":"clear","tags":[],"removeTags":[],"parallel":true,"repeat":"clear","incomplete":true}]}] | exit=undefined | stdout={"id":"task-abc123","changes":["due: 2026-03-10"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task complete x | calls=[{"completeTask":["x",{}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","action":"completed","task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task complete x y | calls=[{"completeTask":["x",{}]},{"completeTask":["y",{}]}] | exit=undefined | stdout=[{"ref":"x","ok":true,"id":"task-abc123","name":"Buy groceries","action":"completed","task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}},{"ref":"y","ok":true,"id":"task-abc123","name":"Buy groceries","action":"completed","task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}}] | stderr=",
+  "task complete --id task-abc123 --incomplete | calls=[{"completeTask":[null,{"id":"task-abc123","incomplete":true}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","action":"completed","task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task delete x --confirm | calls=[{"deleteTask":["x",{"confirm":true}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","action":"deleted"} | stderr=",
+  "task delete --id task-abc123 --confirm | calls=[{"deleteTask":[null,{"id":"task-abc123","confirm":true}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","action":"deleted"} | stderr=",
+  "task search groceries | calls=[{"searchTasks":["groceries",50]}] | exit=undefined | stdout=[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}] | stderr=",
+  "task search --id task-abc123 --limit 5 | calls=[{"getTask":["task-abc123"]}] | exit=undefined | stdout=[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}] | stderr=",
+  "task tag x urgent | calls=[{"applyTag":["x",["urgent"],{}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","applied":["urgent"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task tag --id task-abc123 urgent home | calls=[{"applyTag":["urgent",["home"],{"id":"task-abc123"}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","applied":["urgent"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task move x tomorrow | calls=[{"updateTask":[{"query":"x","due":"tomorrow"}]}] | exit=undefined | stdout={"id":"task-abc123","changes":["due: 2026-03-10"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task move --id task-abc123 2026-03-10 --defer 2026-03-08 --planned 2026-03-09 | calls=[{"updateTask":[{"id":"task-abc123","due":"2026-03-10","defer":"2026-03-08","planned":"2026-03-09"}]}] | exit=undefined | stdout={"id":"task-abc123","changes":["due: 2026-03-10"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "task notification list x | calls=[{"listTaskNotifications":[{"query":"x"}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}]} | stderr=",
+  "task notification list --id task-abc123 | calls=[{"listTaskNotifications":[{"id":"task-abc123"}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}]} | stderr=",
+  "task notification add x --kind absolute --at 2026-03-04T09:00 | calls=[{"addTaskNotification":[{"query":"x","kind":"absolute","at":"2026-03-04T09:00"}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","notification":{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false},"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}]} | stderr=",
+  "task notification add --id task-abc123 --kind due-relative --offset -1h30m --repeat 1h | calls=[{"addTaskNotification":[{"id":"task-abc123","kind":"due-relative","offsetSeconds":-5400,"repeatSeconds":3600}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","notification":{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false},"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}]} | stderr=",
+  "task notification update x --notification-id notif-1 --at 2026-03-05T09:00 | calls=[{"updateTaskNotification":[{"query":"x","notificationId":"notif-1","at":"2026-03-05T09:00"}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","notification":{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false},"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}]} | stderr=",
+  "task notification update --id task-abc123 --notification-id notif-1 --at 2026-03-05T09:00 --offset -30m --repeat clear | calls=[{"updateTaskNotification":[{"id":"task-abc123","notificationId":"notif-1","at":"2026-03-05T09:00","offsetSeconds":-1800,"repeatSeconds":"clear"}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","notification":{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false},"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}]} | stderr=",
+  "task notification delete x --notification-id notif-1 | calls=[{"deleteTaskNotification":[{"query":"x","notificationId":"notif-1"}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","deletedId":"notif-1","notifications":[]} | stderr=",
+  "task notification delete --id task-abc123 --notification-id notif-1 | calls=[{"deleteTaskNotification":[{"id":"task-abc123","notificationId":"notif-1"}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","deletedId":"notif-1","notifications":[]} | stderr=",
+  "task notification clear x --confirm | calls=[{"clearTaskNotifications":[{"query":"x","confirm":true}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","cleared":1,"notifications":[]} | stderr=",
+  "task notification clear --id task-abc123 --confirm | calls=[{"clearTaskNotifications":[{"id":"task-abc123","confirm":true}]}] | exit=undefined | stdout={"taskId":"task-abc123","taskName":"Buy groceries","cleared":1,"notifications":[]} | stderr=",
+  "project add "Home" | calls=[{"createProject":[{"name":"Home"}]}] | exit=undefined | stdout={"id":"proj-abc123","name":"Home Renovation","project":{"id":"proj-abc123","name":"Home Renovation","note":"Full kitchen remodel","status":"active","dueDate":"2026-06-01T00:00:00.000Z","deferDate":null,"effectiveDueDate":"2026-06-01T00:00:00.000Z","effectiveDeferDate":null,"flagged":false,"sequential":true,"completed":false,"completionDate":null,"creationDate":"2026-01-01T00:00:00.000Z","modificationDate":"2026-02-15T12:00:00.000Z","parentFolder":"Personal","tags":[],"taskCount":15,"completedTaskCount":5}} | stderr=",
+  "project add "Home" --folder Personal --status onhold --sequential --note "A note" --flag | calls=[{"createProject":[{"name":"Home","folder":"Personal","status":"onhold","sequential":true,"note":"A note","flag":true}]}] | exit=undefined | stdout={"id":"proj-abc123","name":"Home Renovation","project":{"id":"proj-abc123","name":"Home Renovation","note":"Full kitchen remodel","status":"active","dueDate":"2026-06-01T00:00:00.000Z","deferDate":null,"effectiveDueDate":"2026-06-01T00:00:00.000Z","effectiveDeferDate":null,"flagged":false,"sequential":true,"completed":false,"completionDate":null,"creationDate":"2026-01-01T00:00:00.000Z","modificationDate":"2026-02-15T12:00:00.000Z","parentFolder":"Personal","tags":[],"taskCount":15,"completedTaskCount":5}} | stderr=",
+  "project list | calls=[{"listProjects":[{}]}] | exit=undefined | stdout=["Project A","Project B"] | stderr=",
+  "project list --status active --folder Personal --full --search Home --count --active-only --limit 5 | calls=[{"listProjects":[{"search":"Home","count":true,"activeOnly":true,"limit":5,"status":"active","folder":"Personal","full":true}]}] | exit=undefined | stdout=["Project A","Project B"] | stderr=",
+  "project show Home | calls=[{"getProject":["Home",{}]}] | exit=undefined | stdout={"id":"proj-abc123","name":"Home Renovation","note":"Full kitchen remodel","status":"active","dueDate":"2026-06-01T00:00:00.000Z","deferDate":null,"effectiveDueDate":"2026-06-01T00:00:00.000Z","effectiveDeferDate":null,"flagged":false,"sequential":true,"completed":false,"completionDate":null,"creationDate":"2026-01-01T00:00:00.000Z","modificationDate":"2026-02-15T12:00:00.000Z","parentFolder":"Personal","tags":[],"taskCount":15,"completedTaskCount":5,"overdueCount":0,"completionPercentage":33} | stderr=",
+  "project show Home --id proj-abc123 | calls=[{"getProject":["Home",{"id":"proj-abc123"}]}] | exit=undefined | stdout={"id":"proj-abc123","name":"Home Renovation","note":"Full kitchen remodel","status":"active","dueDate":"2026-06-01T00:00:00.000Z","deferDate":null,"effectiveDueDate":"2026-06-01T00:00:00.000Z","effectiveDeferDate":null,"flagged":false,"sequential":true,"completed":false,"completionDate":null,"creationDate":"2026-01-01T00:00:00.000Z","modificationDate":"2026-02-15T12:00:00.000Z","parentFolder":"Personal","tags":[],"taskCount":15,"completedTaskCount":5,"overdueCount":0,"completionPercentage":33} | stderr=",
+  "project update Home | calls=[{"updateProject":[{"query":"Home"}]}] | exit=undefined | stdout={"id":"proj-abc123","changes":["status → onhold"],"project":{"id":"proj-abc123","name":"Home Renovation","note":"Full kitchen remodel","status":"active","dueDate":"2026-06-01T00:00:00.000Z","deferDate":null,"effectiveDueDate":"2026-06-01T00:00:00.000Z","effectiveDeferDate":null,"flagged":false,"sequential":true,"completed":false,"completionDate":null,"creationDate":"2026-01-01T00:00:00.000Z","modificationDate":"2026-02-15T12:00:00.000Z","parentFolder":"Personal","tags":[],"taskCount":15,"completedTaskCount":5}} | stderr=",
+  "project update --id proj-abc123 --name "New" --note "N" --note-append "More" --status onhold --folder Personal --sequential --flag | calls=[{"updateProject":[{"id":"proj-abc123","name":"New","note":"N","noteAppend":"More","status":"onhold","folder":"Personal","sequential":true,"flag":true}]}] | exit=undefined | stdout={"id":"proj-abc123","changes":["status → onhold"],"project":{"id":"proj-abc123","name":"Home Renovation","note":"Full kitchen remodel","status":"active","dueDate":"2026-06-01T00:00:00.000Z","deferDate":null,"effectiveDueDate":"2026-06-01T00:00:00.000Z","effectiveDeferDate":null,"flagged":false,"sequential":true,"completed":false,"completionDate":null,"creationDate":"2026-01-01T00:00:00.000Z","modificationDate":"2026-02-15T12:00:00.000Z","parentFolder":"Personal","tags":[],"taskCount":15,"completedTaskCount":5}} | stderr=",
+  "project update Home --parallel --unflag | calls=[{"updateProject":[{"query":"Home","parallel":true,"unflag":true}]}] | exit=undefined | stdout={"id":"proj-abc123","changes":["status → onhold"],"project":{"id":"proj-abc123","name":"Home Renovation","note":"Full kitchen remodel","status":"active","dueDate":"2026-06-01T00:00:00.000Z","deferDate":null,"effectiveDueDate":"2026-06-01T00:00:00.000Z","effectiveDeferDate":null,"flagged":false,"sequential":true,"completed":false,"completionDate":null,"creationDate":"2026-01-01T00:00:00.000Z","modificationDate":"2026-02-15T12:00:00.000Z","parentFolder":"Personal","tags":[],"taskCount":15,"completedTaskCount":5}} | stderr=",
+  "project rename Home "New name" | calls=[{"renameProject":["Home","New name",{}]}] | exit=undefined | stdout={"id":"proj-abc123","oldName":"Old","newName":"New","project":{"id":"proj-abc123","name":"Home Renovation","note":"Full kitchen remodel","status":"active","dueDate":"2026-06-01T00:00:00.000Z","deferDate":null,"effectiveDueDate":"2026-06-01T00:00:00.000Z","effectiveDeferDate":null,"flagged":false,"sequential":true,"completed":false,"completionDate":null,"creationDate":"2026-01-01T00:00:00.000Z","modificationDate":"2026-02-15T12:00:00.000Z","parentFolder":"Personal","tags":[],"taskCount":15,"completedTaskCount":5}} | stderr=",
+  "project rename Home "New name" --id proj-abc123 | calls=[{"renameProject":["Home","New name",{"id":"proj-abc123"}]}] | exit=undefined | stdout={"id":"proj-abc123","oldName":"Old","newName":"New","project":{"id":"proj-abc123","name":"Home Renovation","note":"Full kitchen remodel","status":"active","dueDate":"2026-06-01T00:00:00.000Z","deferDate":null,"effectiveDueDate":"2026-06-01T00:00:00.000Z","effectiveDeferDate":null,"flagged":false,"sequential":true,"completed":false,"completionDate":null,"creationDate":"2026-01-01T00:00:00.000Z","modificationDate":"2026-02-15T12:00:00.000Z","parentFolder":"Personal","tags":[],"taskCount":15,"completedTaskCount":5}} | stderr=",
+  "project delete Home --confirm | calls=[{"deleteProject":["Home",{"confirm":true}]}] | exit=undefined | stdout={"id":"proj-abc123","name":"Home Renovation","action":"deleted"} | stderr=",
+  "project delete Home --id proj-abc123 --confirm | calls=[{"deleteProject":["Home",{"id":"proj-abc123","confirm":true}]}] | exit=undefined | stdout={"id":"proj-abc123","name":"Home Renovation","action":"deleted"} | stderr=",
+  "tag add urgent | calls=[{"createTag":["urgent"]}] | exit=undefined | stdout={"id":"tag-1","name":"urgent"} | stderr=",
+  "tag list | calls=[{"listTags":[{}]}] | exit=undefined | stdout=["urgent","errand"] | stderr=",
+  "tag list --search ur --count --active-only --limit 5 | calls=[{"listTags":[{"search":"ur","count":true,"activeOnly":true,"limit":5}]}] | exit=undefined | stdout=["urgent","errand"] | stderr=",
+  "tag tasks urgent | calls=[{"listTasksByTag":["urgent",50]}] | exit=undefined | stdout=[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}] | stderr=",
+  "tag tasks urgent --limit 5 | calls=[{"listTasksByTag":["urgent",5]}] | exit=undefined | stdout=[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}] | stderr=",
+  "tag rename old new | calls=[{"renameTag":["old","new"]}] | exit=undefined | stdout={"oldName":"old","newName":"new"} | stderr=",
+  "tag delete old --confirm | calls=[{"deleteTag":["old",{"confirm":true}]}] | exit=undefined | stdout={"name":"old","action":"deleted"} | stderr=",
+  "folder add Personal | calls=[{"createFolder":["Personal",{}]}] | exit=undefined | stdout={"id":"folder-1","name":"Personal","parentFolder":null} | stderr=",
+  "folder add Child --parent Personal | calls=[{"createFolder":["Child",{"parent":"Personal"}]}] | exit=undefined | stdout={"id":"folder-1","name":"Personal","parentFolder":null} | stderr=",
+  "folder list | calls=[{"listFolders":[{}]}] | exit=undefined | stdout=["Personal","Work"] | stderr=",
+  "folder list --search Per --count --limit 5 | calls=[{"listFolders":[{"search":"Per","count":true,"limit":5}]}] | exit=undefined | stdout=["Personal","Work"] | stderr=",
+  "inbox list | calls=[{"listInbox":[50,{}]}] | exit=undefined | stdout=[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}] | stderr=",
+  "inbox list --newest-first --limit 5 | calls=[{"listInbox":[5,{"newestFirst":true}]}] | exit=undefined | stdout=[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}] | stderr=",
+  "inbox add "Buy milk" | calls=[{"createTask":[{"name":"Buy milk","tags":[]}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "inbox add "Buy milk" --due 2026-03-10 --defer 2026-03-08 --planned 2026-03-09 --note "A note" --tag urgent --flag --estimate 15 --project Errands --parent "Parent task" --parent-id parent-1 --sequential --repeat FREQ=WEEKLY --repeat-method fixed | calls=[{"createTask":[{"name":"Buy milk","note":"A note","due":"2026-03-10","defer":"2026-03-08","planned":"2026-03-09","tags":["urgent"],"flag":true,"estimate":15,"project":"Errands","parentId":"parent-1","sequential":true,"repeat":"FREQ=WEEKLY","repeatMethod":"fixed"}]}] | exit=undefined | stdout={"id":"task-abc123","name":"Buy groceries","task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "inbox process x | calls=[{"processInbox":[{"id":"x","tags":[],"removeTags":[]}]}] | exit=undefined | stdout={"id":"inbox-1","changes":["moved to project"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "inbox process x --due 2026-03-10 --defer 2026-03-08 --planned 2026-03-09 --name "N" --note "Replaced" --note-append "Appended" --tag urgent --remove-tag home --flag --estimate 20 --project Errands --sequential --repeat FREQ=DAILY --repeat-method fixed --complete --dry-run | calls=[{"processInbox":[{"id":"x","name":"N","note":"Replaced","noteAppend":"Appended","due":"2026-03-10","defer":"2026-03-08","planned":"2026-03-09","flag":true,"estimate":20,"tags":["urgent"],"removeTags":["home"],"project":"Errands","sequential":true,"repeat":"FREQ=DAILY","repeatMethod":"fixed","complete":true,"dryRun":true}]}] | exit=undefined | stdout={"id":"inbox-1","changes":["moved to project"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "inbox process x --unflag --parallel --due clear --defer clear --planned clear --estimate clear --repeat clear | calls=[{"processInbox":[{"id":"x","due":"clear","defer":"clear","planned":"clear","unflag":true,"estimate":"clear","tags":[],"removeTags":[],"parallel":true,"repeat":"clear"}]}] | exit=undefined | stdout={"id":"inbox-1","changes":["moved to project"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "inbox process x --delete --confirm | calls=[{"processInbox":[{"id":"x","tags":[],"removeTags":[],"delete":true,"confirm":true}]}] | exit=undefined | stdout={"id":"inbox-1","changes":["moved to project"],"task":{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}} | stderr=",
+  "inbox process-many < [{"id":"id1","project":"Errands"}] | calls=[{"processInbox":[{"id":"id1","project":"Errands","confirm":false}]}] | exit=undefined | stdout=[{"ok":true,"id":"id1","taskName":"Buy groceries","changes":["moved to project"]}] | stderr=",
+  "inbox process-many --confirm < [{"id":"id1","delete":true}] | calls=[{"processInbox":[{"id":"id1","delete":true,"confirm":true}]}] | exit=undefined | stdout=[{"ok":true,"id":"id1","taskName":"Buy groceries","changes":["moved to project"]}] | stderr=",
+  "bulk add < [{"name":"Task 1"}] | calls=[{"bulkCreate":[[{"name":"Task 1"}]]}] | exit=undefined | stdout=[{"ok":true,"id":"task-abc123","name":"Buy groceries","changes":["due: 2026-04-01"]},{"ok":false,"id":"task-bad","error":"Task not found"}] | stderr=",
+  "bulk update < [{"id":"abc","due":"2026-04-01"}] | calls=[{"bulkUpdate":[[{"id":"abc","due":"2026-04-01"}]]}] | exit=undefined | stdout=[{"ok":true,"id":"task-abc123","name":"Buy groceries","changes":["due: 2026-04-01"]},{"ok":false,"id":"task-bad","error":"Task not found"}] | stderr=",
+  "bulk complete < ["id1","id2"] | calls=[{"bulkComplete":[["id1","id2"],{}]}] | exit=undefined | stdout=[{"ok":true,"id":"task-abc123","name":"Buy groceries","changes":["due: 2026-04-01"]},{"ok":false,"id":"task-bad","error":"Task not found"}] | stderr=",
+  "bulk complete --incomplete < ["id1"] | calls=[{"bulkComplete":[["id1"],{"incomplete":true}]}] | exit=undefined | stdout=[{"ok":true,"id":"task-abc123","name":"Buy groceries","changes":["due: 2026-04-01"]},{"ok":false,"id":"task-bad","error":"Task not found"}] | stderr=",
+  "forecast | calls=[{"forecast":[{"days":3}]}] | exit=undefined | stdout={"meta":{"generatedAt":"2026-03-04T08:00:00.000Z","today":"2026-03-04","upcomingDays":3,"totalEstimatedMinutes":30,"counts":{"overdue":1,"dueToday":1,"plannedToday":1,"deferredToday":1,"flagged":1,"upcoming":1,"availableNext":1},"dragAlerts":[{"name":"Buy groceries","id":"task-abc123","daysOverdue":9,"suggestion":"Split it"}]},"overdue":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"due_today":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"planned_today":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"deferred_today":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"flagged":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"upcoming":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"available_next":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}]} | stderr=",
+  "forecast --days 5 --include-flagged --include-available | calls=[{"forecast":[{"days":5,"includeFlagged":true,"includeAvailable":true}]}] | exit=undefined | stdout={"meta":{"generatedAt":"2026-03-04T08:00:00.000Z","today":"2026-03-04","upcomingDays":3,"totalEstimatedMinutes":30,"counts":{"overdue":1,"dueToday":1,"plannedToday":1,"deferredToday":1,"flagged":1,"upcoming":1,"availableNext":1},"dragAlerts":[{"name":"Buy groceries","id":"task-abc123","daysOverdue":9,"suggestion":"Split it"}]},"overdue":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"due_today":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"planned_today":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"deferred_today":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"flagged":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"upcoming":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"available_next":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}]} | stderr=",
+  "review | calls=[{"review":[{"days":7}]}] | exit=undefined | stdout={"meta":{"generatedAt":"2026-03-04T08:00:00.000Z","periodStart":"2026-02-26","periodEnd":"2026-03-04","daysReviewed":7},"completedTasks":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"summary":{"totalCompleted":1,"byProject":{"Errands":1},"byDay":{"2026-03-01":1},"totalEstimatedMinutes":30},"projectProgress":[{"name":"Errands","taskCount":4,"completedCount":1,"percentage":25}]} | stderr=",
+  "review --days 14 | calls=[{"review":[{"days":14}]}] | exit=undefined | stdout={"meta":{"generatedAt":"2026-03-04T08:00:00.000Z","periodStart":"2026-02-26","periodEnd":"2026-03-04","daysReviewed":7},"completedTasks":[{"name":"Buy groceries","id":"task-abc123","note":"Milk, eggs, bread","dueDate":"2026-03-05T00:00:00.000Z","deferDate":null,"plannedDate":null,"effectiveDueDate":"2026-03-05T00:00:00.000Z","effectiveDeferDate":null,"effectivePlannedDate":null,"flagged":true,"effectiveFlagged":true,"estimatedMinutes":30,"completed":false,"dropped":false,"effectivelyCompleted":false,"effectivelyDropped":false,"completionDate":null,"creationDate":"2026-01-15T10:00:00.000Z","modificationDate":"2026-02-20T15:30:00.000Z","sequential":false,"inInbox":false,"blocked":false,"project":"Errands","parentTask":null,"tags":["errand","home"],"repetitionRule":null,"notifications":[{"id":"notif-1","kind":"absolute","absoluteFireDate":"2026-03-04T09:00:00.000Z","relativeFireOffsetSeconds":null,"repeatIntervalSeconds":3600,"nextFireDate":"2026-03-04T10:00:00.000Z","initialFireDate":"2026-03-04T09:00:00.000Z","isSnoozed":false,"usesFloatingTimeZone":false}],"childCount":0}],"summary":{"totalCompleted":1,"byProject":{"Errands":1},"byDay":{"2026-03-01":1},"totalEstimatedMinutes":30},"projectProgress":[{"name":"Errands","taskCount":4,"completedCount":1,"percentage":25}]} | stderr=",
+  "stats | calls=[{"stats":[]}] | exit=undefined | stdout={"tasks":{"total":500,"incomplete":200,"completed":300,"inbox":15,"flagged":10,"overdue":3,"dueSoon":8,"available":150,"blocked":50,"withEstimates":80,"totalEstimatedMinutes":4800,"repeating":20,"sequential":30},"projects":{"total":25,"active":15,"onHold":5,"completed":3,"dropped":2}} | stderr=",
+  "collect | calls=[{"collectCompleted":[null]}] | exit=undefined | stdout=[{"omnifocus_id":"task-abc123","name":"Buy groceries","project":"Errands","completion_date":"2026-03-01T12:00:00.000Z","tags":["errand"],"estimated_minutes":30,"note":"Milk"}] | stderr=",
+  "collect --days 14 | calls=[{"collectCompleted":[14]}] | exit=undefined | stdout=[{"omnifocus_id":"task-abc123","name":"Buy groceries","project":"Errands","completion_date":"2026-03-01T12:00:00.000Z","tags":["errand"],"estimated_minutes":30,"note":"Milk"}] | stderr=",
+]
+`;
+
+exports[`CLI surface pin human mode: output text is unchanged 1`] = `
+{
+  "bulk add < [{\\"name\\":\\"Task 1\\"}]": {
+    "exitCode": 1,
+    "stderr": [],
+    "stdout": [
+      "✓ Bulk create completed: 1 succeeded, 1 failed",
+      
+"
+✓ 1 succeeded:"
+,
+      "  Buy groceries (task-abc123)",
+      "    • due: 2026-04-01",
+      
+"
+✗ 1 failed:"
+,
+      "  task-bad: Task not found",
+      
+"
+Total: 2 items"
+,
+    ],
+  },
+  "bulk complete --incomplete < [\\"id1\\"]": {
+    "exitCode": 1,
+    "stderr": [],
+    "stdout": [
+      "✓ Bulk incomplete completed: 1 succeeded, 1 failed",
+      
+"
+✓ 1 succeeded:"
+,
+      "  Buy groceries (task-abc123)",
+      "    • due: 2026-04-01",
+      
+"
+✗ 1 failed:"
+,
+      "  task-bad: Task not found",
+      
+"
+Total: 2 items"
+,
+    ],
+  },
+  "bulk complete < [\\"id1\\",\\"id2\\"]": {
+    "exitCode": 1,
+    "stderr": [],
+    "stdout": [
+      "✓ Bulk complete completed: 1 succeeded, 1 failed",
+      
+"
+✓ 1 succeeded:"
+,
+      "  Buy groceries (task-abc123)",
+      "    • due: 2026-04-01",
+      
+"
+✗ 1 failed:"
+,
+      "  task-bad: Task not found",
+      
+"
+Total: 2 items"
+,
+    ],
+  },
+  "bulk update < [{\\"id\\":\\"abc\\",\\"due\\":\\"2026-04-01\\"}]": {
+    "exitCode": 1,
+    "stderr": [],
+    "stdout": [
+      "✓ Bulk update completed: 1 succeeded, 1 failed",
+      
+"
+✓ 1 succeeded:"
+,
+      "  Buy groceries (task-abc123)",
+      "    • due: 2026-04-01",
+      
+"
+✗ 1 failed:"
+,
+      "  task-bad: Task not found",
+      
+"
+Total: 2 items"
+,
+    ],
+  },
+  "collect": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  Buy groceries [Errands] errand 2026-03-01",
+      
+"
+1 completed task"
+,
+    ],
+  },
+  "collect --days 14": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  Buy groceries [Errands] errand 2026-03-01",
+      
+"
+1 completed task"
+,
+    ],
+  },
+  "folder add Child --parent Personal": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Created folder: Personal",
+    ],
+  },
+  "folder add Personal": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Created folder: Personal",
+    ],
+  },
+  "folder list": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "Personal",
+      "Work",
+      
+"
+2 folders"
+,
+    ],
+  },
+  "folder list --search Per --count --limit 5": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "Personal",
+      "Work",
+      
+"
+2 folders"
+,
+    ],
+  },
+  "forecast": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "Forecast for 2026-03-04 (+3 days)",
+      
+"Generated at 3/4/2026, 8:00:00 AM
+"
+,
+      "Overdue (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Due Today (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Planned Today (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Deferred Today (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Flagged (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Upcoming (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Available Next (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Drag Alerts",
+      "  Buy groceries (9 days overdue)",
+      "    Split it",
+      "",
+      "Total estimated: 30 minutes",
+      "Tasks: 1 overdue, 1 due today, 1 planned today",
+    ],
+  },
+  "forecast --days 5 --include-flagged --include-available": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "Forecast for 2026-03-04 (+3 days)",
+      
+"Generated at 3/4/2026, 8:00:00 AM
+"
+,
+      "Overdue (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Due Today (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Planned Today (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Deferred Today (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Flagged (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Upcoming (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Available Next (1)",
+      "  1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      "",
+      "Drag Alerts",
+      "  Buy groceries (9 days overdue)",
+      "    Split it",
+      "",
+      "Total estimated: 30 minutes",
+      "Tasks: 1 overdue, 1 due today, 1 planned today",
+    ],
+  },
+  "inbox add \\"Buy milk\\"": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      
+"Buy groceries
+ID: 1 (task-abc123)
+Project: Errands
+Note: Milk, eggs, bread
+Due: Thu, Mar 5, 2026 at 12:00 AM
+Flagged: yes
+Estimate: 30 min
+Tags: errand, home
+Notifications: 1
+  - notif-1: absolute, at Wed, Mar 4, 2026 at 09:00 AM, repeat +1h
+Created: Thu, Jan 15, 2026 at 10:00 AM"
+,
+    ],
+  },
+  "inbox add \\"Buy milk\\" --due 2026-03-10 --defer 2026-03-08 --planned 2026-03-09 --note \\"A note\\" --tag urgent --flag --estimate 15 --project Errands --parent \\"Parent task\\" --parent-id parent-1 --sequential --repeat FREQ=WEEKLY --repeat-method fixed": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      
+"Buy groceries
+ID: 1 (task-abc123)
+Project: Errands
+Note: Milk, eggs, bread
+Due: Thu, Mar 5, 2026 at 12:00 AM
+Flagged: yes
+Estimate: 30 min
+Tags: errand, home
+Notifications: 1
+  - notif-1: absolute, at Wed, Mar 4, 2026 at 09:00 AM, repeat +1h
+Created: Thu, Jan 15, 2026 at 10:00 AM"
+,
+    ],
+  },
+  "inbox list": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      
+"
+1 task"
+,
+    ],
+  },
+  "inbox list --newest-first --limit 5": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      
+"
+1 task"
+,
+    ],
+  },
+  "inbox process x": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Processed inbox item: x",
+      "✓ Updated inbox item: x",
+      "  • moved to project",
+    ],
+  },
+  "inbox process x --delete --confirm": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Deleted inbox item: x",
+      "✓ Updated inbox item: x",
+      "  • moved to project",
+    ],
+  },
+  "inbox process x --due 2026-03-10 --defer 2026-03-08 --planned 2026-03-09 --name \\"N\\" --note \\"Replaced\\" --note-append \\"Appended\\" --tag urgent --remove-tag home --flag --estimate 20 --project Errands --sequential --repeat FREQ=DAILY --repeat-method fixed --complete --dry-run": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Dry run - changes that would be made:",
+      "✓ Updated inbox item: x",
+      "  • moved to project",
+    ],
+  },
+  "inbox process x --unflag --parallel --due clear --defer clear --planned clear --estimate clear --repeat clear": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Processed inbox item: x",
+      "✓ Updated inbox item: x",
+      "  • moved to project",
+    ],
+  },
+  "inbox process-many --confirm < [{\\"id\\":\\"id1\\",\\"delete\\":true}]": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Inbox batch processing completed: 1 succeeded, 0 failed",
+      
+"
+✓ 1 succeeded:"
+,
+      "  Buy groceries (id1)",
+      "    • moved to project",
+      
+"
+Total: 1 items"
+,
+    ],
+  },
+  "inbox process-many < [{\\"id\\":\\"id1\\",\\"project\\":\\"Errands\\"}]": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Inbox batch processing completed: 1 succeeded, 0 failed",
+      
+"
+✓ 1 succeeded:"
+,
+      "  Buy groceries (id1)",
+      "    • moved to project",
+      
+"
+Total: 1 items"
+,
+    ],
+  },
+  "project add \\"Home\\"": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Created project: Home Renovation",
+      
+"Home Renovation
+ID: proj-abc123
+Status: active
+Note: Full kitchen remodel
+Folder: Personal
+Due: Mon, Jun 1, 2026 at 12:00 AM
+Sequential: yes
+Tasks: 10 remaining / 15 total (33% done)
+Created: Thu, Jan 1, 2026 at 12:00 AM"
+,
+    ],
+  },
+  "project add \\"Home\\" --folder Personal --status onhold --sequential --note \\"A note\\" --flag": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Created project: Home Renovation",
+      
+"Home Renovation
+ID: proj-abc123
+Status: active
+Note: Full kitchen remodel
+Folder: Personal
+Due: Mon, Jun 1, 2026 at 12:00 AM
+Sequential: yes
+Tasks: 10 remaining / 15 total (33% done)
+Created: Thu, Jan 1, 2026 at 12:00 AM"
+,
+    ],
+  },
+  "project delete Home --confirm": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Deleted: Home Renovation",
+    ],
+  },
+  "project delete Home --id proj-abc123 --confirm": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Deleted: Home Renovation",
+    ],
+  },
+  "project list": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "Project A",
+      "Project B",
+      
+"
+2 projects"
+,
+    ],
+  },
+  "project list --status active --folder Personal --full --search Home --count --active-only --limit 5": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "Project A",
+      "Project B",
+      
+"
+2 projects"
+,
+    ],
+  },
+  "project rename Home \\"New name\\"": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Renamed project: Old → New",
+    ],
+  },
+  "project rename Home \\"New name\\" --id proj-abc123": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Renamed project: Old → New",
+    ],
+  },
+  "project show Home": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      
+"Home Renovation
+ID: proj-abc123
+Status: active
+Note: Full kitchen remodel
+Folder: Personal
+Due: Mon, Jun 1, 2026 at 12:00 AM
+Sequential: yes
+Tasks: 10 remaining / 15 total (33% done)
+Created: Thu, Jan 1, 2026 at 12:00 AM"
+,
+    ],
+  },
+  "project show Home --id proj-abc123": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      
+"Home Renovation
+ID: proj-abc123
+Status: active
+Note: Full kitchen remodel
+Folder: Personal
+Due: Mon, Jun 1, 2026 at 12:00 AM
+Sequential: yes
+Tasks: 10 remaining / 15 total (33% done)
+Created: Thu, Jan 1, 2026 at 12:00 AM"
+,
+    ],
+  },
+  "project update --id proj-abc123 --name \\"New\\" --note \\"N\\" --note-append \\"More\\" --status onhold --folder Personal --sequential --flag": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Updated project: Home Renovation",
+      "  • status → onhold",
+    ],
+  },
+  "project update Home": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Updated project: Home Renovation",
+      "  • status → onhold",
+    ],
+  },
+  "project update Home --parallel --unflag": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Updated project: Home Renovation",
+      "  • status → onhold",
+    ],
+  },
+  "review": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "Review: 2026-02-26 to 2026-03-04",
+      "Generated at 3/4/2026, 8:00:00 AM",
+      
+"Period: 7 days
+"
+,
+      "Summary",
+      "  ✓ Tasks completed: 1",
+      "  ⏱️  Total estimated: 30 minutes",
+      "",
+      "By Project",
+      "  Errands: 1 tasks",
+      "",
+      "By Day",
+      "  Sun, Mar 1: 1 tasks",
+      "",
+      "Project Progress",
+      "  Errands: 1/4 tasks (25%)",
+      "    ██░░░░░░░░",
+    ],
+  },
+  "review --days 14": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "Review: 2026-02-26 to 2026-03-04",
+      "Generated at 3/4/2026, 8:00:00 AM",
+      
+"Period: 7 days
+"
+,
+      "Summary",
+      "  ✓ Tasks completed: 1",
+      "  ⏱️  Total estimated: 30 minutes",
+      "",
+      "By Project",
+      "  Errands: 1 tasks",
+      "",
+      "By Day",
+      "  Sun, Mar 1: 1 tasks",
+      "",
+      "Project Progress",
+      "  Errands: 1/4 tasks (25%)",
+      "    ██░░░░░░░░",
+    ],
+  },
+  "stats": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      
+"OmniFocus Statistics
+"
+,
+      "📋 Tasks",
+      "  Total: 500",
+      "  ● Incomplete: 200",
+      "  ✓ Completed: 300",
+      "  📥 Inbox: 15",
+      "  ⚑ Flagged: 10",
+      "  ! Overdue: 3",
+      "  ⏰ Due soon: 8",
+      "  ✅ Available: 150",
+      "  🚫 Blocked: 50",
+      "  ⏱️  With estimates: 80",
+      "  📊 Total estimated minutes: 4800",
+      "  🔄 Repeating: 20",
+      "  📋 Sequential: 30",
+      "",
+      "📁 Projects",
+      "  Total: 25",
+      "  ● Active: 15",
+      "  ⏸ On hold: 5",
+      "  ✓ Completed: 3",
+      "  ✗ Dropped: 2",
+      "",
+      "📊 Insights",
+      "  Completion rate: 60%",
+      "  Average estimate: 60 minutes",
+      "  Active project ratio: 60%",
+      "  Inbox ratio: 3%",
+      "  Flagged ratio: 5%",
+      "  ⚠ 3 overdue tasks need attention",
+      "  🚫 50 blocked tasks",
+    ],
+  },
+  "tag add urgent": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Created tag: urgent",
+    ],
+  },
+  "tag delete old --confirm": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Deleted: old",
+    ],
+  },
+  "tag list": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "urgent",
+      "errand",
+      
+"
+2 tags"
+,
+    ],
+  },
+  "tag list --search ur --count --active-only --limit 5": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "urgent",
+      "errand",
+      
+"
+2 tags"
+,
+    ],
+  },
+  "tag rename old new": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Renamed tag from "old" to "new"",
+    ],
+  },
+  "tag tasks urgent": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      
+"
+1 task"
+,
+    ],
+  },
+  "tag tasks urgent --limit 5": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      
+"
+1 task"
+,
+    ],
+  },
+  "task add \\"Buy milk\\"": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      
+"Buy groceries
+ID: 1 (task-abc123)
+Project: Errands
+Note: Milk, eggs, bread
+Due: Thu, Mar 5, 2026 at 12:00 AM
+Flagged: yes
+Estimate: 30 min
+Tags: errand, home
+Notifications: 1
+  - notif-1: absolute, at Wed, Mar 4, 2026 at 09:00 AM, repeat +1h
+Created: Thu, Jan 15, 2026 at 10:00 AM"
+,
+    ],
+  },
+  "task add \\"Buy milk\\" --due 2026-03-10 --defer 2026-03-08 --planned 2026-03-09 --note \\"A note\\" --tag urgent --tag home --flag --estimate 15 --project Errands --parent \\"Parent task\\" --parent-id parent-1 --sequential --repeat FREQ=WEEKLY --repeat-method fixed": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      
+"Buy groceries
+ID: 1 (task-abc123)
+Project: Errands
+Note: Milk, eggs, bread
+Due: Thu, Mar 5, 2026 at 12:00 AM
+Flagged: yes
+Estimate: 30 min
+Tags: errand, home
+Notifications: 1
+  - notif-1: absolute, at Wed, Mar 4, 2026 at 09:00 AM, repeat +1h
+Created: Thu, Jan 15, 2026 at 10:00 AM"
+,
+    ],
+  },
+  "task complete --id task-abc123 --incomplete": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Completed: Buy groceries",
+    ],
+  },
+  "task complete x": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Completed: Buy groceries",
+    ],
+  },
+  "task complete x y": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Completed: Buy groceries",
+      "✓ Completed: Buy groceries",
+    ],
+  },
+  "task delete --id task-abc123 --confirm": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Deleted: Buy groceries",
+    ],
+  },
+  "task delete x --confirm": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Deleted: Buy groceries",
+    ],
+  },
+  "task list": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      
+"
+1 task"
+,
+    ],
+  },
+  "task list --filter overdue --limit 5": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      
+"
+1 task"
+,
+    ],
+  },
+  "task move --id task-abc123 2026-03-10 --defer 2026-03-08 --planned 2026-03-09": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Moved: Buy groceries",
+      "  ● Planned: cleared",
+      "  ● Defer: cleared",
+      "  ● Due: Thu, Mar 5, 2026 at 12:00 AM",
+    ],
+  },
+  "task move x tomorrow": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Moved: Buy groceries",
+      "  ● Due: Thu, Mar 5, 2026 at 12:00 AM",
+    ],
+  },
+  "task notification add --id task-abc123 --kind due-relative --offset -1h30m --repeat 1h": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Added notification notif-1 to: Buy groceries",
+    ],
+  },
+  "task notification add x --kind absolute --at 2026-03-04T09:00": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Added notification notif-1 to: Buy groceries",
+    ],
+  },
+  "task notification clear --id task-abc123 --confirm": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Cleared 1 notification(s) from: Buy groceries",
+    ],
+  },
+  "task notification clear x --confirm": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Cleared 1 notification(s) from: Buy groceries",
+    ],
+  },
+  "task notification delete --id task-abc123 --notification-id notif-1": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Deleted notification notif-1 from: Buy groceries",
+    ],
+  },
+  "task notification delete x --notification-id notif-1": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Deleted notification notif-1 from: Buy groceries",
+    ],
+  },
+  "task notification list --id task-abc123": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Notifications for: Buy groceries",
+      "- notif-1: absolute, at 2026-03-04T09:00:00.000Z, repeat 3600s",
+    ],
+  },
+  "task notification list x": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Notifications for: Buy groceries",
+      "- notif-1: absolute, at 2026-03-04T09:00:00.000Z, repeat 3600s",
+    ],
+  },
+  "task notification update --id task-abc123 --notification-id notif-1 --at 2026-03-05T09:00 --offset -30m --repeat clear": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Updated notification notif-1 on: Buy groceries",
+    ],
+  },
+  "task notification update x --notification-id notif-1 --at 2026-03-05T09:00": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Updated notification notif-1 on: Buy groceries",
+    ],
+  },
+  "task search --id task-abc123 --limit 5": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      
+"
+1 task"
+,
+    ],
+  },
+  "task search groceries": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "1  ⚑ Buy groceries Errands [errand, home] due:2026-03-05 30min",
+      
+"
+1 task"
+,
+    ],
+  },
+  "task show --id task-abc123": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      
+"Buy groceries
+ID: 1 (task-abc123)
+Project: Errands
+Note: Milk, eggs, bread
+Due: Thu, Mar 5, 2026 at 12:00 AM
+Flagged: yes
+Estimate: 30 min
+Tags: errand, home
+Notifications: 1
+  - notif-1: absolute, at Wed, Mar 4, 2026 at 09:00 AM, repeat +1h
+Created: Thu, Jan 15, 2026 at 10:00 AM"
+,
+    ],
+  },
+  "task show x": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      
+"Buy groceries
+ID: 1 (task-abc123)
+Project: Errands
+Note: Milk, eggs, bread
+Due: Thu, Mar 5, 2026 at 12:00 AM
+Flagged: yes
+Estimate: 30 min
+Tags: errand, home
+Notifications: 1
+  - notif-1: absolute, at Wed, Mar 4, 2026 at 09:00 AM, repeat +1h
+Created: Thu, Jan 15, 2026 at 10:00 AM"
+,
+    ],
+  },
+  "task tag --id task-abc123 urgent home": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Applied tags to: Buy groceries",
+      "✓   Applied: urgent",
+    ],
+  },
+  "task tag x urgent": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Applied tags to: Buy groceries",
+      "✓   Applied: urgent",
+    ],
+  },
+  "task update --id task-abc123 --due 2026-03-10 --defer 2026-03-08 --planned 2026-03-09 --name \\"New name\\" --note \\"Replaced\\" --note-append \\"Appended\\" --tag urgent --remove-tag home --flag --estimate 20 --project Errands --sequential --repeat FREQ=DAILY --repeat-method fixed --complete": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Updated task: Buy groceries",
+      "  • due: 2026-03-10",
+    ],
+  },
+  "task update x": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Updated task: Buy groceries",
+      "  • due: 2026-03-10",
+    ],
+  },
+  "task update x --unflag --parallel --incomplete --due clear --defer clear --planned clear --estimate clear --repeat clear": {
+    "exitCode": undefined,
+    "stderr": [],
+    "stdout": [
+      "✓ Updated task: Buy groceries",
+      "  • due: 2026-03-10",
+    ],
+  },
+}
+`;
+
+exports[`CLI surface pin real client sends the documented op for every method 1`] = `
+[
+  "createTask => {"op":"task.create","params":{"name":"A","tags":["t"]}}",
+  "getTask => {"op":"task.get","params":{"query":"q","searchCompleted":true,"includeNotifications":true}}",
+  "updateTask => {"op":"task.update","params":{"query":"q","due":"2026-03-10"}}",
+  "completeTask => {"op":"task.complete","params":{"query":"q","id":"i","incomplete":true}}",
+  "listTasks => {"op":"task.list","params":{"filter":"all","limit":5}}",
+  "searchTasks => {"op":"task.search","params":{"query":"q","limit":5}}",
+  "applyTag => {"op":"task.applyTag","params":{"query":"q","tags":["a","b"],"id":"i"}}",
+  "deleteTask => {"op":"task.delete","params":{"query":"q","id":"i","confirm":true}}",
+  "listTaskNotifications => {"op":"task.notification.list","params":{"query":"q"}}",
+  "addTaskNotification => {"op":"task.notification.add","params":{"query":"q","kind":"absolute","at":"2026-03-04T09:00"}}",
+  "updateTaskNotification => {"op":"task.notification.update","params":{"query":"q","notificationId":"n"}}",
+  "deleteTaskNotification => {"op":"task.notification.delete","params":{"query":"q","notificationId":"n"}}",
+  "clearTaskNotifications => {"op":"task.notification.clear","params":{"query":"q","confirm":true}}",
+  "createProject => {"op":"project.create","params":{"name":"P"}}",
+  "getProject => {"op":"project.get","params":{"query":"q","id":"i"}}",
+  "listProjects => {"op":"project.list","params":{"limit":5}}",
+  "updateProject => {"op":"project.update","params":{"query":"q","name":"N"}}",
+  "renameProject => {"op":"project.rename","params":{"query":"q","newName":"new","id":"i"}}",
+  "deleteProject => {"op":"project.delete","params":{"query":"q","id":"i","confirm":true}}",
+  "createTag => {"op":"tag.create","params":{"name":"t"}}",
+  "listTags => {"op":"tag.list","params":{"limit":5}}",
+  "renameTag => {"op":"tag.rename","params":{"oldName":"old","newName":"new"}}",
+  "deleteTag => {"op":"tag.delete","params":{"name":"t","confirm":true}}",
+  "listTasksByTag => {"op":"tag.tasks","params":{"tagName":"t","limit":5}}",
+  "createFolder => {"op":"folder.create","params":{"name":"F","parent":"G"}}",
+  "listFolders => {"op":"folder.list","params":{"limit":5}}",
+  "listInbox => {"op":"inbox.list","params":{"limit":5,"newestFirst":true}}",
+  "processInbox => {"op":"inbox.process","params":{"query":"q","project":"P"}}",
+  "forecast => {"op":"forecast","params":{"days":3}}",
+  "review => {"op":"review","params":{"days":7}}",
+  "stats => {"op":"stats","params":{}}",
+  "bulkCreate => {"op":"bulk.create","params":{"tasks":[{"name":"A"}]}}",
+  "bulkUpdate => {"op":"bulk.update","params":{"updates":[{"id":"i","due":"2026-04-01"}]}}",
+  "bulkComplete => {"op":"bulk.complete","params":{"ids":["i1","i2"],"incomplete":true}}",
+  "collectCompleted => {"op":"collect","params":{"days":7}}",
+]
+`;

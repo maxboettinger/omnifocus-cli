@@ -142,7 +142,7 @@ export function peekShortId(ofId: string, opts: ShortIdOptions = {}): number | u
 }
 
 /** Reverse-map an alias number to its OmniFocus id, if still cached. */
-export function lookupShortId(alias: number, opts: ShortIdOptions = {}): string | undefined {
+function lookupShortId(alias: number, opts: ShortIdOptions = {}): string | undefined {
 	const cache = loadCache(opts.cachePath ?? shortIdCachePath());
 	for (const [ofId, n] of Object.entries(cache.aliases)) {
 		if (n === alias) return ofId;

@@ -5,16 +5,14 @@
  */
 
 import { afterEach, describe, expect, type mock, test } from "bun:test";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import type { Command } from "commander";
 import pkg from "../../package.json" with { type: "json" };
-import { isProgressEnabled, setProgressEnabled, withProgress } from "../../src/core/ui/progress.js";
+import { setProgressEnabled, withProgress } from "../../src/core/ui/progress.js";
 import { buildProgram } from "../../src/program.js";
-import { createFakeAI } from "../fixtures/fake-ai.js";
 import { createMockClient } from "../fixtures/mock-client.js";
 import { successResponse } from "../fixtures/mock-responses.js";
 import { withEnv, withStreamTTY } from "../helpers/env.js";
+import { runCommand } from "../helpers/run.js";
 
 const INTERACTIVE_ENV = { CI: undefined, TERM: "xterm-256color", NO_COLOR: "1" };
 
@@ -124,8 +122,6 @@ describe("program assembly", () => {
 			tag: ["g"],
 			delete: ["d"],
 			notification: ["n"],
-			breakdown: ["b"],
-			why: ["w"],
 		});
 		expect(verbAliases("project")).toEqual({
 			add: ["a"],
@@ -152,30 +148,17 @@ describe("program assembly", () => {
 		}
 	});
 
-	test("`of t c 42` dispatches like `of task complete 42`", async () => {
-		const client = createMockClient();
-		const program = buildProgram(client).exitOverride();
-		const origLog = console.log;
-		console.log = () => {};
-		try {
-			await program.parseAsync(["t", "c", "Buy milk", "--json"], { from: "user" });
-		} finally {
-			console.log = origLog;
+	test("aliases dispatch to the same client method as the spelled-out command", async () => {
+		const cases: [string[], string][] = [
+			[["t", "c", "Buy milk", "--json"], "completeTask"],
+			[["t", "n", "l", "Buy milk", "--json"], "listTaskNotifications"],
+			[["fc", "--json"], "forecast"],
+			[["t", "list", "--json"], "listTasks"],
+		];
+		for (const [argv, method] of cases) {
+			const { client } = await runCommand(argv);
+			expect(client[method as keyof typeof client]).toHaveBeenCalledTimes(1);
 		}
-		expect(client.completeTask).toHaveBeenCalledTimes(1);
-	});
-
-	test("`of t n l` reaches the nested notification noun", async () => {
-		const client = createMockClient();
-		const program = buildProgram(client).exitOverride();
-		const origLog = console.log;
-		console.log = () => {};
-		try {
-			await program.parseAsync(["t", "n", "l", "Buy milk", "--json"], { from: "user" });
-		} finally {
-			console.log = origLog;
-		}
-		expect(client.listTaskNotifications).toHaveBeenCalledTimes(1);
 	});
 
 	test("standalone commands keep their spelled-out aliases", () => {
@@ -183,39 +166,12 @@ describe("program assembly", () => {
 		const aliases = Object.fromEntries(program.commands.map((c) => [c.name(), c.aliases()]));
 		expect(aliases).toMatchObject({ forecast: ["fc"] });
 	});
-
-	test("`of fc` dispatches like `of forecast`", async () => {
-		const client = createMockClient();
-		const program = buildProgram(client).exitOverride();
-		const origLog = console.log;
-		console.log = () => {};
-		try {
-			await program.parseAsync(["fc", "--json"], { from: "user" });
-		} finally {
-			console.log = origLog;
-		}
-		expect(client.forecast).toHaveBeenCalledTimes(1);
-	});
-
-	test("`of t list` dispatches like `of task list`", async () => {
-		const client = createMockClient();
-		const program = buildProgram(client).exitOverride();
-		const origLog = console.log;
-		console.log = () => {};
-		try {
-			await program.parseAsync(["t", "list", "--json"], { from: "user" });
-		} finally {
-			console.log = origLog;
-		}
-		expect(client.listTasks).toHaveBeenCalledTimes(1);
-	});
 });
 
 describe("progress gating by output format", () => {
 	test("human mode on a terminal shows the spinner", async () => {
 		const chrome = await runWithProgress(["forecast"], true);
 		expect(chrome).toContain("Building forecast");
-		expect(isProgressEnabled()).toBe(true);
 	});
 
 	test("--json on a terminal draws nothing", async () => {
@@ -234,39 +190,26 @@ describe("progress gating by output format", () => {
 	});
 });
 
-describe("AI seam", () => {
-	test("a non-AI command never touches the AI client", async () => {
-		const client = createMockClient();
-		const ai = createFakeAI();
-		const program = buildProgram(client, ai).exitOverride();
-		const origLog = console.log;
-		console.log = () => {};
-		try {
-			await program.parseAsync(["task", "list", "--json"], { from: "user" });
-			await program.parseAsync(["forecast", "--json"], { from: "user" });
-		} finally {
-			console.log = origLog;
-		}
-		expect(ai.requests).toEqual([]);
+describe("program signature", () => {
+	test("buildProgram takes one argument", () => {
+		expect(buildProgram.length).toBe(1);
 	});
 
-	test("only the OpenRouter adapter imports the SDK, and only dynamically", () => {
-		const files: string[] = [];
-		const walk = (dir: string) => {
-			for (const entry of readdirSync(dir)) {
-				const path = join(dir, entry);
-				if (statSync(path).isDirectory()) walk(path);
-				else if (path.endsWith(".ts")) files.push(path);
-			}
-		};
-		walk(join(import.meta.dir, "../../src"));
-		const importers = files.filter((f) =>
-			/^import\s+(?!type\b)[^;]*from\s+"@openrouter\/sdk/m.test(readFileSync(f, "utf8")),
+	test("task has nine verbs and the notification noun", () => {
+		const task = buildProgram(createMockClient()).commands.find((c) => c.name() === "task");
+		expect(task?.commands.map((c) => c.name()).sort()).toEqual(
+			[
+				"add",
+				"list",
+				"show",
+				"update",
+				"complete",
+				"delete",
+				"search",
+				"tag",
+				"move",
+				"notification",
+			].sort(),
 		);
-		// No static value import anywhere: the SDK must be `await import()`ed
-		// so a `--json` listing never evaluates it.
-		expect(importers).toEqual([]);
-		const users = files.filter((f) => readFileSync(f, "utf8").includes("@openrouter/sdk"));
-		expect(users.map((f) => f.split("/src/")[1])).toEqual(["core/ai/openrouter.ts"]);
 	});
 });

@@ -14,7 +14,6 @@ const STRIKE = "\x1b[9m";
 const RED = "\x1b[31m";
 const GREEN = "\x1b[32m";
 const YELLOW = "\x1b[33m";
-const BLUE = "\x1b[34m";
 const CYAN = "\x1b[36m";
 
 /**
@@ -22,7 +21,7 @@ const CYAN = "\x1b[36m";
  * otherwise color only when the target stream is a terminal. Checked per
  * call so tests (and long-lived processes) see env/TTY changes.
  */
-export function colorEnabled(stream: NodeJS.WriteStream): boolean {
+function colorEnabled(stream: NodeJS.WriteStream): boolean {
 	const noColor = process.env.NO_COLOR;
 	if (noColor !== undefined && noColor !== "") return false;
 	const forceColor = process.env.FORCE_COLOR;
@@ -62,9 +61,6 @@ export function green(s: string, stream?: NodeJS.WriteStream): string {
 }
 export function yellow(s: string, stream?: NodeJS.WriteStream): string {
 	return paint(YELLOW, s, stream);
-}
-export function blue(s: string, stream?: NodeJS.WriteStream): string {
-	return paint(BLUE, s, stream);
 }
 export function cyan(s: string, stream?: NodeJS.WriteStream): string {
 	return paint(CYAN, s, stream);

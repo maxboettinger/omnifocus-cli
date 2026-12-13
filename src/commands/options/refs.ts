@@ -6,9 +6,8 @@
  */
 
 import type { Command } from "commander";
-import { type TaskRef, resolveTaskRef } from "../../core/short-ids.js";
 
-export type RefShape = "optional" | "required" | "variadic";
+type RefShape = "optional" | "required" | "variadic";
 
 const TASK_REF_HELP = "Task reference: short id, name or OmniFocus id";
 
@@ -25,11 +24,6 @@ export function taskRefArgument(cmd: Command, shape: RefShape = "optional"): Com
 				.argument("[ref]", `${TASK_REF_HELP}, omit with --id`)
 				.option("--id <id>", "Task ID");
 	}
-}
-
-/** Resolve a task positional plus the parsed `--id` into the client's `{ query, id }`. */
-export function readTaskRef(ref: string | undefined, opts: Record<string, unknown>): TaskRef {
-	return resolveTaskRef(ref, opts.id as string | undefined);
 }
 
 export function projectRefArgument(

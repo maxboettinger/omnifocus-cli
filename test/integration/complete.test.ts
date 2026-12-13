@@ -7,9 +7,7 @@ import { afterEach, beforeEach, describe, expect, type mock, test } from "bun:te
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { registerTaskCommands } from "../../src/commands/task/index.js";
 import { assignShortIds } from "../../src/core/short-ids.js";
-import { buildProgram } from "../../src/program.js";
 import { createMockClient } from "../fixtures/mock-client.js";
 import { MOCK_TASK, errorResponse, successResponse } from "../fixtures/mock-responses.js";
 import { withEnv, withStreamTTY } from "../helpers/env.js";
@@ -33,30 +31,8 @@ afterEach(() => {
 });
 
 describe("registration", () => {
-	test("complete lives under task only, never at the root", () => {
-		const program = buildProgram(createMockClient());
-		expect(program.commands.map((c) => c.name())).not.toContain("complete");
-		const task = program.commands.find((c) => c.name() === "task");
-		expect(task?.commands.map((c) => c.name())).toContain("complete");
-	});
-
-	test("`of t complete 1` resolves the short id and completes the task", async () => {
-		assignShortIds(["ofIdAAAAAAA"]);
-		const { client } = await runCommand(registerTaskCommands, ["t", "complete", "1", "--json"]);
-		expect(client.completeTask).toHaveBeenCalledTimes(1);
-		const [query, opts] = (client.completeTask as Mock).mock.calls[0] as [string, { id?: string }];
-		expect(query).toBe("1");
-		expect(opts.id).toBe("ofIdAAAAAAA");
-	});
-
 	test("`of task complete --incomplete` reopens like `task complete`", async () => {
-		const { client } = await runCommand(registerTaskCommands, [
-			"task",
-			"complete",
-			"Buy milk",
-			"--incomplete",
-			"--json",
-		]);
+		const { client } = await runCommand(["task", "complete", "Buy milk", "--incomplete", "--json"]);
 		const [, opts] = (client.completeTask as Mock).mock.calls[0] as [
 			string,
 			{ incomplete?: boolean },
@@ -67,12 +43,7 @@ describe("registration", () => {
 
 describe("single reference (backward compatible)", () => {
 	test("JSON output is the bare result object", async () => {
-		const { stdout, exitCode } = await runCommand(registerTaskCommands, [
-			"task",
-			"complete",
-			"Buy milk",
-			"--json",
-		]);
+		const { stdout, exitCode } = await runCommand(["task", "complete", "Buy milk", "--json"]);
 		const parsed = JSON.parse(stdout.join("\n"));
 		expect(Array.isArray(parsed)).toBe(false);
 		expect(parsed).toMatchObject({ id: MOCK_TASK.id, action: "completed" });
@@ -84,11 +55,7 @@ describe("single reference (backward compatible)", () => {
 		(client.completeTask as Mock).mockImplementation(() =>
 			Promise.resolve(errorResponse("Task not found: nope")),
 		);
-		const { stderr, exitCode } = await runCommand(
-			registerTaskCommands,
-			["task", "complete", "nope", "--json"],
-			client,
-		);
+		const { stderr, exitCode } = await runCommand(["task", "complete", "nope", "--json"], client);
 		expect(exitCode).toBe(1);
 		expect(JSON.parse(stderr.join("\n"))).toMatchObject({
 			ok: false,
@@ -100,14 +67,7 @@ describe("single reference (backward compatible)", () => {
 describe("multiple references", () => {
 	test("completes each reference in order with one client call each", async () => {
 		assignShortIds(["ofIdAAAAAAA", "ofIdBBBBBBB"]);
-		const { client } = await runCommand(registerTaskCommands, [
-			"task",
-			"complete",
-			"1",
-			"2",
-			"Call mom",
-			"--json",
-		]);
+		const { client } = await runCommand(["task", "complete", "1", "2", "Call mom", "--json"]);
 		const calls = (client.completeTask as Mock).mock.calls as [string, { id?: string }][];
 		expect(calls).toHaveLength(3);
 		expect(calls[0]?.[1].id).toBe("ofIdAAAAAAA");
@@ -122,7 +82,6 @@ describe("multiple references", () => {
 			.mockImplementationOnce(() => Promise.resolve(completed("idA", "Task A")))
 			.mockImplementationOnce(() => Promise.resolve(completed("idB", "Task B")));
 		const { stdout, exitCode } = await runCommand(
-			registerTaskCommands,
 			["task", "complete", "Task A", "Task B", "--json"],
 			client,
 		);
@@ -143,7 +102,6 @@ describe("multiple references", () => {
 			)
 			.mockImplementationOnce(() => Promise.resolve(completed("idC", "Task C")));
 		const { stdout, exitCode } = await runCommand(
-			registerTaskCommands,
 			["task", "complete", "Task A", "Task B", "Task C", "--json"],
 			client,
 		);
@@ -169,7 +127,7 @@ describe("multiple references", () => {
 		const result = await withEnv({ NO_COLOR: "1" }, () =>
 			withStreamTTY(process.stdout, true, () =>
 				withStreamTTY(process.stderr, true, () =>
-					runCommand(registerTaskCommands, ["task", "complete", "Task A", "zzz", "Task C"], client),
+					runCommand(["task", "complete", "Task A", "zzz", "Task C"], client),
 				),
 			),
 		);
@@ -179,7 +137,7 @@ describe("multiple references", () => {
 	});
 
 	test("--id is rejected when more than one reference is given", async () => {
-		const { client, stderr, exitCode } = await runCommand(registerTaskCommands, [
+		const { client, stderr, exitCode } = await runCommand([
 			"task",
 			"complete",
 			"a",

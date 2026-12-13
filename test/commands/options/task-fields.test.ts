@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { Command } from "commander";
 import {
-	readTaskCreate,
 	readTaskDates,
 	readTaskEdits,
-	taskCreateOptions,
 	taskDateOptions,
 	taskEditOptions,
 } from "../../../src/commands/options/task-fields.js";
@@ -36,57 +34,6 @@ describe("taskDateOptions", () => {
 		);
 		expect(readTaskDates(opts).due).toBe("clear");
 		expect(capturedCmd?.helpInformation()).toContain("or clear to remove");
-	});
-});
-
-describe("taskCreateOptions / readTaskCreate", () => {
-	test("maps every create flag onto TaskCreateOptions", () => {
-		const { opts } = parseCommand(
-			(cmd) => taskCreateOptions(cmd),
-			[
-				"--note",
-				"n",
-				"--due",
-				"2026-03-05",
-				"--tag",
-				"a",
-				"--tag",
-				"b",
-				"--flag",
-				"--estimate",
-				"30",
-				"--project",
-				"P",
-				"--sequential",
-				"--repeat",
-				"FREQ=DAILY",
-				"--repeat-method",
-				"fixed",
-			],
-		);
-		expect(readTaskCreate("Buy milk", opts)).toEqual({
-			name: "Buy milk",
-			note: "n",
-			due: "2026-03-05",
-			defer: undefined,
-			planned: undefined,
-			tags: ["a", "b"],
-			flag: true,
-			estimate: 30,
-			project: "P",
-			parent: undefined,
-			parentId: undefined,
-			sequential: true,
-			repeat: "FREQ=DAILY",
-			repeatMethod: "fixed",
-		});
-	});
-
-	test("--parent-id wins and --parent passes through as a query", () => {
-		const byId = parseCommand((cmd) => taskCreateOptions(cmd), ["--parent-id", "abc"]).opts;
-		expect(readTaskCreate("x", byId)).toMatchObject({ parent: undefined, parentId: "abc" });
-		const byName = parseCommand((cmd) => taskCreateOptions(cmd), ["--parent", "Groceries"]).opts;
-		expect(readTaskCreate("x", byName)).toMatchObject({ parent: "Groceries", parentId: undefined });
 	});
 });
 

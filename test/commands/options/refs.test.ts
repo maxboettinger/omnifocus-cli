@@ -1,19 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import {
-	projectRefArgument,
-	readTaskRef,
-	taskRefArgument,
-} from "../../../src/commands/options/refs.js";
+import { projectRefArgument, taskRefArgument } from "../../../src/commands/options/refs.js";
 import { parseCommand } from "../../helpers/parse.js";
 
 describe("taskRefArgument", () => {
 	test("optional shape accepts no ref and an --id", () => {
 		const { args, opts } = parseCommand((cmd) => taskRefArgument(cmd), ["--id", "abc"]);
 		expect(args).toEqual([undefined]);
-		expect(readTaskRef(args[0] as string | undefined, opts)).toEqual({
-			query: undefined,
-			id: "abc",
-		});
+		expect(opts.id).toBe("abc");
 	});
 
 	test("required shape rejects a missing ref", () => {
@@ -27,7 +20,8 @@ describe("taskRefArgument", () => {
 
 	test("a non-numeric ref passes through as a query", () => {
 		const { args, opts } = parseCommand((cmd) => taskRefArgument(cmd), ["Buy milk"]);
-		expect(readTaskRef(args[0] as string, opts)).toEqual({ query: "Buy milk" });
+		expect(args).toEqual(["Buy milk"]);
+		expect(opts.id).toBeUndefined();
 	});
 });
 

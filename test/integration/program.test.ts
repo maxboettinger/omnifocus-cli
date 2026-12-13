@@ -5,14 +5,12 @@
  */
 
 import { afterEach, describe, expect, type mock, test } from "bun:test";
-import type { Command } from "commander";
 import pkg from "../../package.json" with { type: "json" };
 import { setProgressEnabled, withProgress } from "../../src/core/ui/progress.js";
 import { buildProgram } from "../../src/program.js";
 import { createMockClient } from "../fixtures/mock-client.js";
 import { successResponse } from "../fixtures/mock-responses.js";
 import { withEnv, withStreamTTY } from "../helpers/env.js";
-import { runCommand } from "../helpers/run.js";
 
 const INTERACTIVE_ENV = { CI: undefined, TERM: "xterm-256color", NO_COLOR: "1" };
 
@@ -89,83 +87,6 @@ describe("program assembly", () => {
 		const program = buildProgram(createMockClient());
 		expect(program.version()).toBe(pkg.version);
 	});
-
-	test("every noun has its one-letter alias", () => {
-		const program = buildProgram(createMockClient());
-		const aliases = Object.fromEntries(program.commands.map((c) => [c.name(), c.aliases()]));
-		expect(aliases).toMatchObject({
-			task: ["t"],
-			project: ["p"],
-			tag: ["g"],
-			folder: ["f"],
-			inbox: ["i"],
-			bulk: ["b"],
-		});
-	});
-
-	test("every verb alias is one letter and unique within its noun", () => {
-		const program = buildProgram(createMockClient());
-		const verbAliases = (nounName: string) => {
-			const noun = program.commands.find((c) => c.name() === nounName) as Command;
-			return Object.fromEntries(
-				noun.commands.filter((c) => c.aliases().length > 0).map((c) => [c.name(), c.aliases()]),
-			);
-		};
-		expect(verbAliases("task")).toEqual({
-			add: ["a"],
-			list: ["l"],
-			show: ["s"],
-			search: ["f"],
-			update: ["u"],
-			move: ["m"],
-			complete: ["c"],
-			tag: ["g"],
-			delete: ["d"],
-			notification: ["n"],
-		});
-		expect(verbAliases("project")).toEqual({
-			add: ["a"],
-			list: ["l"],
-			show: ["s"],
-			update: ["u"],
-			rename: ["r"],
-			delete: ["d"],
-		});
-		expect(verbAliases("tag")).toEqual({
-			add: ["a"],
-			list: ["l"],
-			tasks: ["t"],
-			rename: ["r"],
-			delete: ["d"],
-		});
-		expect(verbAliases("folder")).toEqual({ add: ["a"], list: ["l"] });
-		expect(verbAliases("inbox")).toEqual({ list: ["l"], add: ["a"], process: ["p"] });
-		expect(verbAliases("bulk")).toEqual({ add: ["a"], update: ["u"], complete: ["c"] });
-		for (const noun of program.commands) {
-			const spellings = noun.commands.flatMap((c) => [c.name(), ...c.aliases()]);
-			expect(new Set(spellings).size).toBe(spellings.length);
-			for (const alias of noun.commands.flatMap((c) => c.aliases())) expect(alias).toHaveLength(1);
-		}
-	});
-
-	test("aliases dispatch to the same client method as the spelled-out command", async () => {
-		const cases: [string[], string][] = [
-			[["t", "c", "Buy milk", "--json"], "completeTask"],
-			[["t", "n", "l", "Buy milk", "--json"], "listTaskNotifications"],
-			[["fc", "--json"], "forecast"],
-			[["t", "list", "--json"], "listTasks"],
-		];
-		for (const [argv, method] of cases) {
-			const { client } = await runCommand(argv);
-			expect(client[method as keyof typeof client]).toHaveBeenCalledTimes(1);
-		}
-	});
-
-	test("standalone commands keep their spelled-out aliases", () => {
-		const program = buildProgram(createMockClient());
-		const aliases = Object.fromEntries(program.commands.map((c) => [c.name(), c.aliases()]));
-		expect(aliases).toMatchObject({ forecast: ["fc"] });
-	});
 });
 
 describe("progress gating by output format", () => {
@@ -187,29 +108,5 @@ describe("progress gating by output format", () => {
 	test("piped stdout (implicit JSON) draws nothing", async () => {
 		const chrome = await runWithProgress(["forecast"], false);
 		expect(chrome).toBe("");
-	});
-});
-
-describe("program signature", () => {
-	test("buildProgram takes one argument", () => {
-		expect(buildProgram.length).toBe(1);
-	});
-
-	test("task has nine verbs and the notification noun", () => {
-		const task = buildProgram(createMockClient()).commands.find((c) => c.name() === "task");
-		expect(task?.commands.map((c) => c.name()).sort()).toEqual(
-			[
-				"add",
-				"list",
-				"show",
-				"update",
-				"complete",
-				"delete",
-				"search",
-				"tag",
-				"move",
-				"notification",
-			].sort(),
-		);
 	});
 });

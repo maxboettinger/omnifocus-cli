@@ -1,117 +1,108 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import {
 	assignShortIds,
 	peekShortId,
 	resolveTaskId,
 	resolveTaskRef,
+	shortIdCachePath,
 } from "../../src/core/short-ids.js";
+import { asTerminal, useTempShortIdCache, withEnv } from "../helpers/env.js";
 
-// ── Test fixtures ───────────────────────────────────────────────────────────
+useTempShortIdCache();
 
-const tempDirs: string[] = [];
-
-function makeCachePath(): string {
-	const dir = mkdtempSync(join(tmpdir(), "of-short-ids-"));
-	tempDirs.push(dir);
-	return join(dir, "short-ids.json");
+/** A full cache: aliases 1 to 10,000 for `old-1` to `old-10000`. */
+function seedFullCache(): void {
+	const aliases = Object.fromEntries(
+		Array.from({ length: 10_000 }, (_, i) => [`old-${i + 1}`, i + 1]),
+	);
+	writeFileSync(shortIdCachePath(), JSON.stringify({ version: 1, counter: 10000, aliases }));
 }
-
-afterEach(() => {
-	for (const dir of tempDirs.splice(0)) {
-		rmSync(dir, { recursive: true, force: true });
-	}
-});
 
 // ── assignShortIds ──────────────────────────────────────────────────────────
 
 describe("assignShortIds", () => {
 	test("assigns sequential aliases starting at 1", () => {
-		const cachePath = makeCachePath();
-		const aliases = assignShortIds(["ofIdAAAAAAA", "ofIdBBBBBBB"], { cachePath });
+		const aliases = assignShortIds(["ofIdAAAAAAA", "ofIdBBBBBBB"]);
 		expect(aliases.get("ofIdAAAAAAA")).toBe(1);
 		expect(aliases.get("ofIdBBBBBBB")).toBe(2);
 	});
 
 	test("a task keeps its alias across calls", () => {
-		const cachePath = makeCachePath();
-		const first = assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		const second = assignShortIds(["ofIdBBBBBBB", "ofIdAAAAAAA"], { cachePath });
+		const first = assignShortIds(["ofIdAAAAAAA"]);
+		const second = assignShortIds(["ofIdBBBBBBB", "ofIdAAAAAAA"]);
 		expect(second.get("ofIdAAAAAAA")).toBe(first.get("ofIdAAAAAAA"));
 		expect(second.get("ofIdBBBBBBB")).toBe(2);
 	});
 
 	test("persists assignments to the cache file", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(existsSync(cachePath)).toBe(true);
-		const stored = JSON.parse(readFileSync(cachePath, "utf8"));
+		assignShortIds(["ofIdAAAAAAA"]);
+		expect(existsSync(shortIdCachePath())).toBe(true);
+		const stored = JSON.parse(readFileSync(shortIdCachePath(), "utf8"));
 		expect(stored.aliases.ofIdAAAAAAA).toBe(1);
 	});
 
 	test("creates missing parent directories", () => {
-		const cachePath = join(makeCachePath(), "..", "nested", "deeper", "short-ids.json");
-		const aliases = assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(aliases.get("ofIdAAAAAAA")).toBe(1);
-		expect(existsSync(cachePath)).toBe(true);
+		const cacheFile = join(dirname(shortIdCachePath()), "nested", "deeper", "short-ids.json");
+		withEnv({ OF_SHORT_ID_CACHE: cacheFile }, () => {
+			const aliases = assignShortIds(["ofIdAAAAAAA"]);
+			expect(aliases.get("ofIdAAAAAAA")).toBe(1);
+			expect(existsSync(cacheFile)).toBe(true);
+		});
 	});
 
 	test("recovers from a corrupt cache file without throwing", () => {
-		const cachePath = makeCachePath();
-		writeFileSync(cachePath, "not json{{{");
-		const aliases = assignShortIds(["ofIdAAAAAAA"], { cachePath });
+		writeFileSync(shortIdCachePath(), "not json{{{");
+		const aliases = assignShortIds(["ofIdAAAAAAA"]);
 		expect(aliases.get("ofIdAAAAAAA")).toBe(1);
 	});
 
 	test("never re-mints an in-use number when the stored counter lags the aliases", () => {
-		const cachePath = makeCachePath();
 		writeFileSync(
-			cachePath,
+			shortIdCachePath(),
 			JSON.stringify({ version: 1, counter: 1, aliases: { "old-a": 1, "old-b": 5 } }),
 		);
-		const aliases = assignShortIds(["new-c"], { cachePath });
+		const aliases = assignShortIds(["new-c"]);
 		expect(aliases.get("new-c")).toBe(6);
 	});
 
 	test("drops non-integer alias entries from a tampered cache", () => {
-		const cachePath = makeCachePath();
 		writeFileSync(
-			cachePath,
+			shortIdCachePath(),
 			JSON.stringify({ version: 1, counter: 3, aliases: { "old-a": 1, bad: "nope" } }),
 		);
-		expect(peekShortId("bad", { cachePath })).toBeUndefined();
-		expect(peekShortId("old-a", { cachePath })).toBe(1);
+		expect(peekShortId("bad")).toBeUndefined();
+		expect(peekShortId("old-a")).toBe(1);
 	});
 
 	test("still returns aliases when the cache file is unwritable", () => {
 		// A directory at the cache path makes both read and write fail.
-		const dir = mkdtempSync(join(tmpdir(), "of-short-ids-"));
-		tempDirs.push(dir);
-		const aliases = assignShortIds(["ofIdAAAAAAA"], { cachePath: dir });
+		mkdirSync(shortIdCachePath());
+		const aliases = assignShortIds(["ofIdAAAAAAA"]);
 		expect(aliases.get("ofIdAAAAAAA")).toBe(1);
 	});
 
-	test("prunes oldest entries beyond maxEntries without reusing numbers", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["old-1", "old-2", "old-3"], { cachePath, maxEntries: 3 });
-		const aliases = assignShortIds(["new-4", "new-5"], { cachePath, maxEntries: 3 });
+	test("prunes oldest entries beyond the cap without reusing numbers", () => {
+		seedFullCache();
+		const aliases = assignShortIds(["new-a", "new-b"]);
 		// Counter keeps growing: pruned slots are never handed to other tasks.
-		expect(aliases.get("new-4")).toBe(4);
-		expect(aliases.get("new-5")).toBe(5);
+		expect(aliases.get("new-a")).toBe(10001);
+		expect(aliases.get("new-b")).toBe(10002);
 		// Oldest entries were dropped to stay within the cap.
-		expect(resolveTaskId("1", { cachePath })).toBe("1");
-		expect(resolveTaskId("5", { cachePath })).toBe("new-5");
+		expect(resolveTaskId("1")).toBe("1");
+		expect(resolveTaskId("2")).toBe("2");
+		expect(resolveTaskId("3")).toBe("old-3");
+		expect(resolveTaskId("10002")).toBe("new-b");
 	});
 
 	test("keeps currently listed tasks even when pruning", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["old-1", "old-2"], { cachePath, maxEntries: 2 });
-		const aliases = assignShortIds(["old-1", "new-3"], { cachePath, maxEntries: 2 });
+		seedFullCache();
+		const aliases = assignShortIds(["old-1", "new-a"]);
 		expect(aliases.get("old-1")).toBe(1);
-		expect(resolveTaskId("1", { cachePath })).toBe("old-1");
-		expect(resolveTaskId("3", { cachePath })).toBe("new-3");
+		expect(resolveTaskId("1")).toBe("old-1");
+		expect(resolveTaskId("2")).toBe("2");
+		expect(resolveTaskId("10001")).toBe("new-a");
 	});
 });
 
@@ -119,17 +110,15 @@ describe("assignShortIds", () => {
 
 describe("peekShortId", () => {
 	test("returns an existing alias without minting a new one", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(peekShortId("ofIdAAAAAAA", { cachePath })).toBe(1);
+		assignShortIds(["ofIdAAAAAAA"]);
+		expect(peekShortId("ofIdAAAAAAA")).toBe(1);
 	});
 
 	test("returns undefined for an unknown id and leaves the cache untouched", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(peekShortId("ofIdBBBBBBB", { cachePath })).toBeUndefined();
+		assignShortIds(["ofIdAAAAAAA"]);
+		expect(peekShortId("ofIdBBBBBBB")).toBeUndefined();
 		// Nothing was minted for the unknown id.
-		expect(assignShortIds(["ofIdCCCCCCC"], { cachePath }).get("ofIdCCCCCCC")).toBe(2);
+		expect(assignShortIds(["ofIdCCCCCCC"]).get("ofIdCCCCCCC")).toBe(2);
 	});
 });
 
@@ -137,37 +126,32 @@ describe("peekShortId", () => {
 
 describe("resolveTaskRef", () => {
 	test("maps an all-digit ref with a known alias to the OmniFocus id", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(resolveTaskRef("1", undefined, { cachePath })).toEqual({
+		assignShortIds(["ofIdAAAAAAA"]);
+		expect(resolveTaskRef("1")).toEqual({
 			query: "1",
 			id: "ofIdAAAAAAA",
 		});
 	});
 
 	test("leaves an all-digit ref with no cached alias as a query", () => {
-		const cachePath = makeCachePath();
-		expect(resolveTaskRef("42", undefined, { cachePath })).toEqual({ query: "42" });
+		expect(resolveTaskRef("42")).toEqual({ query: "42" });
 	});
 
 	test("leaves a non-numeric ref as a query", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(resolveTaskRef("Buy milk", undefined, { cachePath })).toEqual({ query: "Buy milk" });
+		assignShortIds(["ofIdAAAAAAA"]);
+		expect(resolveTaskRef("Buy milk")).toEqual({ query: "Buy milk" });
 	});
 
 	test("an explicit --id always wins over alias lookup", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(resolveTaskRef("1", "explicit-id", { cachePath })).toEqual({
+		assignShortIds(["ofIdAAAAAAA"]);
+		expect(resolveTaskRef("1", "explicit-id")).toEqual({
 			query: "1",
 			id: "explicit-id",
 		});
 	});
 
 	test("handles an undefined ref (query omitted, --id only)", () => {
-		const cachePath = makeCachePath();
-		expect(resolveTaskRef(undefined, "explicit-id", { cachePath })).toEqual({
+		expect(resolveTaskRef(undefined, "explicit-id")).toEqual({
 			query: undefined,
 			id: "explicit-id",
 		});
@@ -178,25 +162,43 @@ describe("resolveTaskRef", () => {
 
 describe("resolveTaskId", () => {
 	test("maps an all-digit id with a known alias to the OmniFocus id", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(resolveTaskId("1", { cachePath })).toBe("ofIdAAAAAAA");
+		assignShortIds(["ofIdAAAAAAA"]);
+		expect(resolveTaskId("1")).toBe("ofIdAAAAAAA");
 	});
 
 	test("passes an all-digit id with no cached alias through unchanged", () => {
-		const cachePath = makeCachePath();
-		expect(resolveTaskId("42", { cachePath })).toBe("42");
+		expect(resolveTaskId("42")).toBe("42");
 	});
 
 	test("passes a raw OmniFocus id through unchanged", () => {
-		const cachePath = makeCachePath();
-		assignShortIds(["ofIdAAAAAAA"], { cachePath });
-		expect(resolveTaskId("eQxJnR5YSeK", { cachePath })).toBe("eQxJnR5YSeK");
+		assignShortIds(["ofIdAAAAAAA"]);
+		expect(resolveTaskId("eQxJnR5YSeK")).toBe("eQxJnR5YSeK");
 	});
 
 	test("never mints an alias for the id it is given", () => {
-		const cachePath = makeCachePath();
-		resolveTaskId("ofIdAAAAAAA", { cachePath });
-		expect(peekShortId("ofIdAAAAAAA", { cachePath })).toBeUndefined();
+		resolveTaskId("ofIdAAAAAAA");
+		expect(peekShortId("ofIdAAAAAAA")).toBeUndefined();
+	});
+});
+
+// ── Test helpers ────────────────────────────────────────────────────────────
+
+describe("env helpers", () => {
+	const state = () => [process.env.NO_COLOR, process.stdout.isTTY];
+
+	test("asTerminal sets NO_COLOR and a stdout TTY", () => {
+		expect(asTerminal(state)).toEqual(["1", true]);
+	});
+
+	test("restore after a throw and after a rejected promise", async () => {
+		const before = state();
+		expect(() =>
+			asTerminal(() => {
+				throw new Error("boom");
+			}),
+		).toThrow("boom");
+		expect(state()).toEqual(before);
+		await expect(asTerminal(() => Promise.reject(new Error("late")))).rejects.toThrow("late");
+		expect(state()).toEqual(before);
 	});
 });

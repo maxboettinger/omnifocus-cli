@@ -20,20 +20,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeElementArray, makeJxaObject, runBridge } from "./bridge-harness.js";
+import { makeElementArray, makeProject, runBridge } from "./bridge-harness.js";
 
-function makeProgressProject(
-	name: string,
-	status: string,
-	completedFlags: boolean[],
-): Record<string, unknown> {
-	const project = makeJxaObject({ id: name, name, status }) as Record<string, unknown>;
-	const specifier = (() =>
-		completedFlags.map(() => makeJxaObject({ completed: false }))) as unknown as CallableFunction &
-		Record<string, () => unknown>;
-	Object.defineProperty(specifier, "completed", { value: () => completedFlags });
-	project.flattenedTasks = specifier;
-	return project;
+function makeProgressProject(name: string, status: string, completedFlags: boolean[]) {
+	const tasks = completedFlags.map((completed) => ({ completed }));
+	return makeProject({ id: name, name, status }, tasks);
 }
 
 function completedTaskEntry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -95,8 +86,8 @@ describe("review projectProgress", () => {
 		const now = new Date();
 		const doc = {
 			flattenedTasks: makeElementArray([
-				completedTaskEntry({ name: "done-task", completed: true, completionDate: now }),
-				completedTaskEntry({ name: "open-task", completed: false }),
+				completedTaskEntry({ id: "done", name: "done-task", completed: true, completionDate: now }),
+				completedTaskEntry({ id: "open", name: "open-task", completed: false }),
 			]),
 			flattenedProjects: () => [],
 		};

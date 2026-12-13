@@ -35,6 +35,12 @@ type JxaValue = unknown;
  */
 const registry = new Map<string, Record<string, JxaValue>>();
 const ELEMENTS = Symbol("elements");
+/** Projects have their own registry: their ids may repeat task ids. */
+const projectRegistry = new Map<string, () => Record<string, unknown>>();
+/** The same projects by root task id, which is the id JXA reports. */
+const rootTaskRegistry = new Map<string, () => Record<string, unknown>>();
+/** Batch getters an empty element array still answers, with `[]`. */
+const EMPTY_KEYS = ["id", "name", "status", "note", "completed", "completionDate"];
 
 function register(props: Record<string, JxaValue>): void {
 	if (typeof props.id === "string") registry.set(props.id, props);
@@ -45,7 +51,7 @@ export function makeElementArray(elements: Array<Record<string, JxaValue>>): Cal
 	const specifier = (() => elements.map(makeJxaObject)) as CallableFunction;
 	for (const e of elements) register(e);
 	Object.defineProperty(specifier, ELEMENTS, { value: elements });
-	const keys = new Set(elements.flatMap((e) => Object.keys(e)));
+	const keys = new Set(elements.length ? elements.flatMap((e) => Object.keys(e)) : EMPTY_KEYS);
 	for (const key of keys) {
 		// defineProperty: plain assignment fails for readonly Function props like `name`
 		Object.defineProperty(specifier, key, {
@@ -79,12 +85,26 @@ export function makeCountingList(elements: Array<Record<string, JxaValue>>): {
 	});
 	const specifier = (() => objects) as CallableFunction;
 	for (const key of new Set(elements.flatMap((e) => Object.keys(e)))) {
-		Object.defineProperty(specifier, key, {
-			value: () => {
-				batch[key] = (batch[key] ?? 0) + 1;
-				return elements.map((e) => e[key] ?? null);
-			},
+		const count = <T>(k: string, values: T) => {
+			batch[k] = (batch[k] ?? 0) + 1;
+			return values;
+		};
+		const getter = () =>
+			count(
+				key,
+				elements.map((e) => e[key] ?? null),
+			);
+		// `tasks.tags.name()` gives one array per task, `tasks.containingProject.name()` a name or null.
+		const nameOf = (v: JxaValue) =>
+			Array.isArray(v) ? v.map((t) => raw(t, "name")) : raw(v, "name");
+		Object.defineProperty(getter, "name", {
+			value: () =>
+				count(
+					`${key}.name`,
+					elements.map((e) => nameOf(e[key]) ?? null),
+				),
 		});
+		Object.defineProperty(specifier, key, { value: getter });
 	}
 	return { specifier, batch, item };
 }
@@ -94,7 +114,7 @@ export function makeCountingList(elements: Array<Record<string, JxaValue>>): {
  * getters a JXA specifier has (`specifier.name()`), derived from the elements'
  * own getters. A function that already has a batch getter for a key keeps it.
  */
-function withBatchGetters(fn: CallableFunction): CallableFunction {
+function withBatchGetters(fn: CallableFunction, nestedReadThrows?: boolean): CallableFunction {
 	const builtin = new Set(["length", "prototype", "arguments", "caller"]);
 	const own = fn as unknown as Record<string, unknown>;
 	const hasBatch = (k: string) =>
@@ -103,8 +123,19 @@ function withBatchGetters(fn: CallableFunction): CallableFunction {
 	const elements = fn() as Array<Record<string, unknown>> | undefined;
 	if (!Array.isArray(elements)) return fn;
 	const wrapper = ((...args: unknown[]) => fn(...args)) as CallableFunction;
-	for (const key of new Set(elements.flatMap((e) => (e ? Object.keys(e) : [])))) {
-		Object.defineProperty(wrapper, key, { value: () => elements.map((e) => raw(e, key) ?? null) });
+	const keys = elements.length ? elements.flatMap((e) => (e ? Object.keys(e) : [])) : EMPTY_KEYS;
+	for (const key of new Set(keys)) {
+		const getter = () => elements.map((e) => raw(e, key) ?? null);
+		// A nested batch read (`projects.flattenedTasks.completed()`) gives one array per element.
+		const nested = (k: string) => () => {
+			if (nestedReadThrows) throw new Error("nested batch read failed");
+			return elements.map((e) => {
+				const inner = e?.[key] as Record<string, unknown> | undefined;
+				return typeof inner?.[k] === "function" ? (inner[k] as () => unknown)() : [];
+			});
+		};
+		Object.defineProperty(getter, "completed", { value: nested("completed") });
+		Object.defineProperty(wrapper, key, { value: getter });
 	}
 	return wrapper;
 }
@@ -147,6 +178,96 @@ export function makeMutableJxaObject(
 	);
 }
 
+/** A specifier whose materialized `refs` may disagree with its `batch` getters. */
+export function makeDisagreeingList(
+	refs: Array<Record<string, unknown>>,
+	batch: Record<string, unknown[]>,
+): CallableFunction {
+	const specifier = (() => refs) as CallableFunction;
+	for (const [key, values] of Object.entries(batch)) {
+		Object.defineProperty(specifier, key, { value: () => values });
+	}
+	return specifier;
+}
+
+/** A JXA task record with every commonly read property blank. */
+export function jxaTask(
+	name: string,
+	overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+	return {
+		...{ name, id: `id-${name}`, note: "", completed: false, flagged: false, blocked: false },
+		...{ dueDate: null, deferDate: null, plannedDate: null, estimatedMinutes: null },
+		...{ completionDate: null, tags: [] },
+		...overrides,
+	};
+}
+
+/** A `whose` for `{ name }` and `{ name: { _contains } }`; like Apple Events, ignores case. */
+export function whoseByName(refs: Array<Record<string, unknown>>): CallableFunction {
+	return ({ name: wanted }: { name: string | { _contains: string } }) => {
+		const matched = refs.filter((ref) => {
+			const name = String(raw(ref, "name")).toLowerCase();
+			if (typeof wanted === "string") return name === wanted.toLowerCase();
+			return name.includes(wanted._contains.toLowerCase());
+		});
+		return () => matched;
+	};
+}
+
+/**
+ * A mutable JXA project, also known to the fake Omni Automation
+ * `Project.byIdentifier`; `inApp` overrides what that one reports. Like the
+ * real app, the JXA object has no `parentFolder`. `flattenedTasks` refs are
+ * deliberately wrong (see makeDisagreeingList): only batch reads are right.
+ * JXA reports the root task's id. `inApp.id` gives the project an in-app id of
+ * its own, as OmniFocus does for projects a script creates.
+ */
+export function makeProject(
+	scalars: Record<string, unknown>,
+	tasks: Array<Record<string, unknown>> = [],
+	inApp: Record<string, unknown> = {},
+): Record<string, unknown> {
+	const state: Record<string, unknown> = {
+		...{ note: "", status: "active status", flagged: false, sequential: false, completed: false },
+		...{ dueDate: null, deferDate: null, effectiveDueDate: null, effectiveDeferDate: null },
+		...{ completionDate: null, creationDate: null, modificationDate: null, tags: [] },
+		...scalars,
+	};
+	const tags = state.tags as Array<{ name: string }>;
+	const project: Record<string, unknown> = {
+		flattenedTasks: makeDisagreeingList(
+			tasks.map(() => makeJxaObject({ completed: false, dueDate: null })),
+			{
+				completed: tasks.map((t) => Boolean(t.completed)),
+				dueDate: tasks.map((t) => t.dueDate ?? null),
+			},
+		),
+	};
+	for (const key of Object.keys(state)) {
+		Object.defineProperty(project, key, {
+			enumerable: true,
+			get: () => () => (key === "tags" ? tags.map((t) => makeJxaObject(t)) : state[key]),
+			set: (value) => {
+				state[key] = value;
+			},
+		});
+	}
+	const inAppId = (inApp.id as { primaryKey: string } | undefined)?.primaryKey ?? state.id;
+	const inAppProject = () => ({
+		...state,
+		id: { primaryKey: state.id },
+		parentFolder: null,
+		tags: tags.map((t) => ({ name: t.name })),
+		flattenedTasks: tasks.map((t) => ({ completed: Boolean(t.completed) })),
+		task: { added: state.creationDate, modified: state.modificationDate },
+		...inApp,
+	});
+	projectRegistry.set(inAppId as string, inAppProject);
+	rootTaskRegistry.set(state.id as string, inAppProject);
+	return project;
+}
+
 export interface RunBridgeOptions {
 	applicationUnavailable?: boolean;
 	/**
@@ -158,6 +279,8 @@ export interface RunBridgeOptions {
 	omniAutomation?: (payload: Record<string, unknown>) => unknown;
 	/** Receives every script the bridge passes to `of.evaluateJavascript`. */
 	scripts?: string[];
+	/** Makes the nested batch read (`projects.flattenedTasks.completed()`) throw. */
+	nestedReadThrows?: boolean;
 }
 
 /** A JXA value read raw: getter objects (makeJxaObject) are called, plain values pass. */
@@ -171,9 +294,10 @@ function raw(obj: unknown, key: string): JxaValue {
  * An Omni Automation `Task` built from a JXA fixture record: the same task
  * under its Omni Automation property names. JXA booleans the in-app API
  * only exposes as dates (`dropped`, `effectivelyDropped`,
- * `effectivelyCompleted`) become a date or null. `note`, `blocked` and
- * `repetitionRule` have no counterpart: the bridge reads `note` and
- * `blocked` through JXA and reports `repetitionRule` as null.
+ * `effectivelyCompleted`) become a date or null. `noteText.string` is the JXA
+ * note. The in-app `note` differs from it when a note has links: a fixture sets
+ * that text as `inAppNote`. `blocked` and `repetitionRule` have no counterpart:
+ * the bridge reads `blocked` through JXA and reports `repetitionRule` as null.
  */
 function omniTask(r: Record<string, JxaValue>): Record<string, unknown> {
 	const stamp = new Date(0);
@@ -186,6 +310,8 @@ function omniTask(r: Record<string, JxaValue>): Record<string, unknown> {
 	return {
 		name: r.name,
 		id: { primaryKey: r.id },
+		note: r.inAppNote ?? r.note ?? "",
+		noteText: { string: r.note ?? "" },
 		dueDate: r.dueDate ?? null,
 		deferDate: r.deferDate ?? null,
 		plannedDate: r.plannedDate ?? null,
@@ -216,10 +342,13 @@ function evaluateOmniScript(script: string): unknown {
 	const Task = {
 		byIdentifier: (id: string) => {
 			const r = registry.get(id);
-			return r ? omniTask(r) : null;
+			if (r) return omniTask(r);
+			const project = rootTaskRegistry.get(id);
+			return project ? { project: project() } : null;
 		},
 	};
-	return new Function("Task", `return ${script};`)(Task);
+	const Project = { byIdentifier: (id: string) => projectRegistry.get(id)?.() ?? null };
+	return new Function("Task", "Project", `return ${script};`)(Task, Project);
 }
 
 /**
@@ -255,7 +384,7 @@ export function runBridgeArgs(
 	const batchDoc: Record<string, unknown> = { ...doc };
 	for (const [key, value] of Object.entries(batchDoc)) {
 		if (typeof value === "function" && !(ELEMENTS in value))
-			batchDoc[key] = withBatchGetters(value);
+			batchDoc[key] = withBatchGetters(value, opts?.nestedReadThrows);
 	}
 	let created = 0;
 	// OmniFocus constructors: `of.Task({...})`, `of.InboxTask({...})`. Each
@@ -280,13 +409,20 @@ export function runBridgeArgs(
 	const app = {
 		Task: construct,
 		InboxTask: construct,
+		Project: (props: Record<string, unknown>) => {
+			const n = ++created;
+			// An earlier test may have created a task with this id.
+			registry.delete(`new-${n}`);
+			const inApp = { id: { primaryKey: `new-${n}-project` } };
+			return makeProject({ id: `new-${n}`, ...props }, [], inApp);
+		},
 		RepetitionRule: (props: Record<string, unknown>) => props,
 		includeStandardAdditions: false,
 		defaultDocument: batchDoc,
 		delete: () => undefined,
 		evaluateJavascript: (script: string) => {
 			opts?.scripts?.push(script);
-			if (script.includes("formatTaskIds")) return evaluateOmniScript(script);
+			if (/format(Task|Project|Completed)Ids/.test(script)) return evaluateOmniScript(script);
 			if (!opts?.omniAutomation) throw new Error("Omni Automation is not stubbed in this test");
 			const match = /var payload = (.*);\n/.exec(script);
 			const payload = match ? (JSON.parse(match[1] as string) as Record<string, unknown>) : {};

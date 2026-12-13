@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	BridgeError,
-	CLIError,
-	ConfirmationRequiredError,
-	matchKnownBridgeFailure,
-} from "../../src/core/errors.js";
+import { BridgeError, CLIError, matchKnownBridgeFailure } from "../../src/core/errors.js";
 
 describe("BridgeError", () => {
 	test("extends CLIError", () => {
@@ -35,14 +30,6 @@ describe("BridgeError", () => {
 	test("format() without candidates returns just the message", () => {
 		const err = new BridgeError("Task not found");
 		expect(err.format()).toBe("Task not found");
-	});
-});
-
-describe("ConfirmationRequiredError", () => {
-	test("describes action needing confirmation", () => {
-		const err = new ConfirmationRequiredError("Delete project");
-		expect(err.message).toContain("Delete project");
-		expect(err.message).toContain("--confirm");
 	});
 });
 

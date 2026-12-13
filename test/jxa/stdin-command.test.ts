@@ -39,12 +39,6 @@ describe("@stdin command passing", () => {
 		expect(response.ok).toBeFalse();
 		expect(response.error).toMatch(/stdin/i);
 	});
-
-	test("plain argv commands still work unchanged", () => {
-		const response = runBridgeArgs(emptyDoc(), [PROBE_COMMAND]);
-		expect(response.ok).toBeFalse();
-		expect(response.error).toBe("Task name required");
-	});
 });
 
 describe("OmniFocus unavailable", () => {

@@ -21,21 +21,6 @@ describe("unwrapBridgeResponse", () => {
 		expect(() => unwrapBridgeResponse(response)).toThrow(BridgeError);
 	});
 
-	test("BridgeError includes candidates from response", () => {
-		const response: BridgeResponse = {
-			ok: false,
-			error: "Ambiguous",
-			candidates: ["Project A", "Project B"],
-		};
-		try {
-			unwrapBridgeResponse(response);
-			expect.unreachable("should have thrown");
-		} catch (e) {
-			expect(e).toBeInstanceOf(BridgeError);
-			expect((e as BridgeError).candidates).toEqual(["Project A", "Project B"]);
-		}
-	});
-
 	test("BridgeError keeps structured candidates from response", () => {
 		const response: BridgeResponse = {
 			ok: false,

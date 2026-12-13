@@ -1,30 +1,12 @@
 /**
- * Progress indication for OmniFocus round-trips.
- *
- * Every client method is an `osascript` round-trip that takes a second or
- * more, so the CLI shows a spinner on stderr while one is in flight. This
- * module implements that as a decorator over `OmniFocusClient`: commands
- * stay thin and unaware, and the wiring happens once at the entry point.
- *
- * Two independent gates must both be open before anything is drawn:
- *
- * 1. `setProgressEnabled(true)` — flipped by the program's preAction hook
- *    only when the resolved output format is human. Off by default, so a
- *    JSON run (`--json`, piped stdout, agent harnesses) can never show
- *    chrome even if a gate elsewhere is forgotten.
- * 2. `isInteractive(stream)` — the stream is a real terminal, not CI or a
- *    dumb terminal.
- *
- * The spinner library is imported lazily, on the first render only, so the
- * JSON path never evaluates it: no stream hooking, no signal handlers, no
- * timers.
+ * Nothing is drawn unless both gates are open: setProgressEnabled(true), off by
+ * default so a JSON run never shows chrome, and isInteractive(stream).
  */
 
 import type { Writable } from "node:stream";
 import type { OmniFocusClient } from "../types.js";
 import { type TerminalStream, isInteractive } from "./terminal.js";
 
-/** Minimal shape yocto-spinner needs from a stream (a TTY WriteStream satisfies it). */
 interface ProgressStream extends TerminalStream {
 	write(chunk: string): boolean;
 	columns?: number;
@@ -37,7 +19,6 @@ type ProgressLabels = Partial<Record<keyof OmniFocusClient, string>>;
 
 const DEFAULT_PROGRESS_LABEL = "Talking to OmniFocus…";
 
-/** Labels for ops whose wait is long enough to deserve a specific message. */
 const PROGRESS_LABELS: ProgressLabels = {
 	forecast: "Building forecast…",
 	review: "Gathering projects for review…",
@@ -57,7 +38,6 @@ const PROGRESS_LABELS: ProgressLabels = {
 
 let progressEnabled = false;
 
-/** Allow progress chrome. Called by the program once it knows output is human-mode. */
 export function setProgressEnabled(enabled: boolean): void {
 	progressEnabled = enabled;
 }
@@ -72,7 +52,6 @@ async function startSpinner(text: string, stream: ProgressStream): Promise<Activ
 	return yoctoSpinner({ text, stream: stream as unknown as Writable }).start();
 }
 
-/** Wrap a client so every method shows a spinner while it runs, when allowed. */
 export function withProgress(
 	client: OmniFocusClient,
 	opts: { stream?: ProgressStream } = {},

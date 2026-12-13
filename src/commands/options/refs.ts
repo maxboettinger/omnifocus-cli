@@ -1,10 +1,3 @@
-/**
- * Entity-reference arguments. A task is referenced by `<ref>` — a short id
- * from a human listing, a name query, or a raw OmniFocus id — plus an
- * explicit `--id`. Projects take `<project>` + `--id`. Declaring them here
- * keeps every verb's wording and resolution identical.
- */
-
 import type { Command } from "commander";
 
 type RefShape = "optional" | "required" | "variadic";

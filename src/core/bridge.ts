@@ -1,11 +1,3 @@
-/**
- * JXA Bridge — the sole interface between TypeScript and OmniFocus.
- *
- * Calls osascript with the bridge.js script, passing a JSON command
- * and parsing the JSON response. All OmniFocus communication goes
- * through this single choke point.
- */
-
 import { execFile } from "node:child_process";
 // Embedded as text so the compiled standalone binary carries the script;
 // a filesystem path would point into Bun's virtual /$bunfs/, invisible to osascript.
@@ -22,7 +14,7 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 // tasks with very long notes could otherwise hit.
 const ARGV_COMMAND_LIMIT = 128 * 1024;
 
-/** The osascript binary; overridable for tests (see test/core/bridge.test.ts). */
+/** OF_BRIDGE_BIN overrides for tests. */
 function bridgeBinary(): string {
 	return process.env.OF_BRIDGE_BIN ?? "/usr/bin/osascript";
 }
@@ -39,12 +31,8 @@ interface ExecFailure {
 	message?: string;
 }
 
-/**
- * Run the bridge binary, writing `stdinData` (if any) to its stdin.
- * Async execFile has no `input` option (that's execFileSync-only), so the
- * child's stdin pipe is driven explicitly — and always closed, otherwise a
- * bridge reading stdin would block forever.
- */
+// Async execFile has no `input` option, and stdin must be closed even without data,
+// or a bridge reading stdin blocks forever.
 function execBridgeProcess(
 	args: string[],
 	opts: { timeout: number; maxBuffer: number },
@@ -67,14 +55,6 @@ function execBridgeProcess(
 	});
 }
 
-/**
- * Execute a JXA bridge command and return the typed response.
- *
- * @param command - The operation name and parameters.
- * @param opts - Optional: timeout in ms.
- * @returns Parsed JSON response from bridge.js.
- * @throws JXAExecutionError if osascript fails.
- */
 export async function executeBridge<T = unknown>(
 	command: BridgeCommand,
 	opts?: { timeoutMs?: number },

@@ -1,14 +1,7 @@
-/**
- * Option groups shared across nouns. Each `xxxOption(s)` declares flags on a
- * Commander command and returns it; each `readXxx` maps the parsed opts to
- * client parameters so verbs never repeat the flag → param mapping.
- */
-
 import type { Command } from "commander";
 import { ConfirmationRequiredError } from "../../core/errors.js";
 import { parseIntOption } from "../../core/parsers.js";
 
-/** Throw the standard confirmation error unless `--confirm` was passed. */
 export function requireConfirm(opts: Record<string, unknown>, action: string): void {
 	if (!opts.confirm) throw new ConfirmationRequiredError(action);
 }

@@ -24,7 +24,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeJxaObject, runBridge } from "./bridge-harness.js";
+import { makeCountingList, makeJxaObject, runBridge } from "./bridge-harness.js";
 
 function taskEntry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
 	return {
@@ -174,5 +174,48 @@ describe("project.get", () => {
 		const data = response.data as { overdueCount: number; completionPercentage: number };
 		expect(data.overdueCount).toBe(0);
 		expect(data.completionPercentage).toBe(0);
+	});
+});
+
+describe("batch name reads", () => {
+	test("project.list reads names with one batch call", () => {
+		const names = ["Alpha", "Beta", "Gamma", "Delta"];
+		const list = makeCountingList(names.map((name) => ({ name })));
+		const response = runBridge({ flattenedProjects: list.specifier }, "project.list");
+		expect(response.data).toEqual(names);
+		expect(list.batch.name).toBe(1);
+		expect(list.item.name ?? 0).toBe(0);
+	});
+
+	test("project.list filters by status and search from batch reads", () => {
+		const list = makeCountingList([
+			{ name: "Alpha", status: "active status" },
+			{ name: "Beta", status: "on hold status" },
+			{ name: "Alpine", status: "on hold status" },
+		]);
+		const doc = { flattenedProjects: list.specifier };
+		expect(runBridge(doc, "project.list", { status: "onhold", search: "al" }).data).toEqual([
+			"Alpine",
+		]);
+		expect(list.item.name ?? 0).toBe(0);
+		expect(list.item.status ?? 0).toBe(0);
+	});
+
+	test("tag.list and folder.list read names with one batch call each", () => {
+		const tags = makeCountingList([{ name: "a" }, { name: "b" }]);
+		const folders = makeCountingList([{ name: "x" }, { name: "y" }]);
+		const doc = { flattenedTags: tags.specifier, flattenedFolders: folders.specifier };
+		expect(runBridge(doc, "tag.list").data).toEqual(["a", "b"]);
+		expect(runBridge(doc, "folder.list").data).toEqual(["x", "y"]);
+		expect(tags.batch.name).toBe(1);
+		expect(tags.item.name ?? 0).toBe(0);
+		expect(folders.batch.name).toBe(1);
+		expect(folders.item.name ?? 0).toBe(0);
+	});
+
+	test("tag.rename scans tag names once", () => {
+		const tags = makeCountingList([{ name: "work" }, { name: "home" }]);
+		runBridge({ flattenedTags: tags.specifier }, "tag.rename", { oldName: "wor", newName: "x" });
+		expect(tags.batch.name).toBe(2);
 	});
 });

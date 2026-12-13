@@ -1,0 +1,109 @@
+- start 066c9ae511fca078c75937ae65d6a5779fffeee5
+- unblocked: dispatched P1 at 15:04:12; waiting on fixes: none
+- Ruling: scope is speed plus all behavior-preserving cuts, no feature removed - owner's answers on 2026-12-13 - cost if wrong: none, it is the approved scope
+- Ruling: line target 11,700 instead of 11,400 - new pin tests add about 280 hand-written lines - cost if wrong: the owner expected 11,400; reported to him
+- Ruling: the plan was written and lint-fixed by Opus research workers, the T3 writer role could not read the worktree - superlite#1824 - cost if wrong: none
+- commit P1 a0b6bb59a6 pins and harness
+- tests fast passed=14 failed=0 skipped=0 seconds=0.1
+- tests full passed=332 failed=0 skipped=0 seconds=1.0
+- Ruling: test command is sh .superlite/bun-test.sh, a wrapper that appends a jest-style count line - run_tests cannot read bun's summary and reported 'no tests ran' (superlite#2052) - cost if wrong: none, bun test still decides the exit code
+- tests fast passed=1 failed=0 skipped=0 seconds=1.2
+- tests fast passed=0 failed=1 skipped=0 seconds=1.4
+- tests fast passed=0 failed=2 skipped=0 seconds=0.2
+- tests fast passed=1 failed=0 skipped=0 seconds=1.1
+- tests fast passed=0 failed=1 skipped=0 seconds=1.2
+- tests fast passed=1 failed=0 skipped=0 seconds=1.2
+- tests fast passed=11 failed=0 skipped=0 seconds=2.4
+- tests fast passed=1 failed=0 skipped=0 seconds=2.1
+- commit S1 1ad3c2c65d option passthrough and emit
+- tests fast passed=4 failed=3 skipped=0 seconds=1.0
+- commit S5 fffe515157 short-id seams and env helpers
+- commit S2 6b70b9ec0b client, alias types and comments
+- tests fast passed=1 failed=0 skipped=0 seconds=1.1
+- tests fast passed=1 failed=0 skipped=0 seconds=1.2
+- tests fast passed=4 failed=4 skipped=0 seconds=0.1
+- commit S4 623b4cd878 shell walker
+- tests fast passed=100 failed=0 skipped=0 seconds=0.1
+- commit S3 254917986a small helpers
+- Hold X1: waits for the src package review
+- Hold X2: waits for the src package review
+- Hold X3: waits for the src package review
+- Hold X4: waits for the src package review
+- Ruling: X1 to X4 are held until the src package review reports - the tests they prune guard the src tasks until then; the bridge chain is the critical path, so the hold costs no time - cost if wrong: a few minutes
+- tests fast passed=325 failed=0 skipped=0 seconds=1.2
+- Release X1
+- Release X2
+- Release X3
+- Release X4
+- tests fast passed=1 failed=0 skipped=0 seconds=1.1
+- tests fast passed=9 failed=4 skipped=0 seconds=1.2
+- tests fast passed=1 failed=0 skipped=0 seconds=1.0
+- tests fast passed=1 failed=0 skipped=0 seconds=1.1
+- commit X1 2d43ef42ef move and complete tests
+- commit X2 e59275a1c9 prune cli tests
+- commit X4 2deffde756 option and program tests
+- tests fast passed=13 failed=2 skipped=0 seconds=1.2
+- tests fast passed=99 failed=0 skipped=0 seconds=0.1
+- commit X3 b954d92954 core unit duplicates
+- tests fast passed=99 failed=0 skipped=0 seconds=0.1
+- tests fast passed=7 failed=1 skipped=0 seconds=0.1
+- tests fast passed=143 failed=0 skipped=0 seconds=1.1
+- tests fast passed=286 failed=0 skipped=0 seconds=1.2
+- Ruling: B1 task counts come from one nested JXA batch read (spec.flattenedTasks.completed()), not from the in-app script; count and active-only run no in-app script; jxa[i] is { note, status, completed } - in-app flattenedTasks costs about 30 ms per project (full 4 to 5 s, over the 3,500 ms limit), the batch read gives full 1,244 ms, count 273 ms, PARITY OK - cost if wrong: one more Apple Event per list call; parity check C1 would show a count mismatch
+- commit B1 61933f50ba formatProjects
+- tests fast passed=1 failed=4 skipped=0 seconds=0.0
+- tests fast passed=23 failed=0 skipped=0 seconds=0.1
+- tests fast passed=148 failed=0 skipped=0 seconds=1.1
+- commit B2 c944951f29 review and collect
+- Hold B3: waits for the B2 timing fix
+- tests fast passed=149 failed=3 skipped=0 seconds=1.1
+- tests fast passed=152 failed=0 skipped=0 seconds=1.0
+- Ruling: the 656 ms limit for review applies as check C1 measures it (the default period, 0 completed tasks on this database); review is 338 to 357 ms there, collect 234 to 262 ms - a period with completed tasks takes longer (21 tasks: 1,191 ms, was 2,198; 209 tasks: 2,490 ms) because of Task.byIdentifier at about 3.6 ms per task plus extra batch reads; a further cut touches FORMAT_TASKS_SCRIPT, which every task op uses - cost if wrong: Max sees review with a populated period only about 2 times faster; reported to Max as open
+- Ruling: review runs no formatProjectIds script, project names come from a batch read; collect reads completion dates first and the other fields only on a match; whose() not restored (17 s at 873 matches) - fixer F-B2 measured it - cost if wrong: none seen, parity hashes match for periods with 0, 21, 60 and 209 tasks
+- Note for D1: src/jxa/docs.md line 21 says collect still uses whose(); only task lookup by name does. review and collect read completion dates first.
+- commit B2 ec9c220071 review and collect
+- Release B3
+- tests fast passed=1 failed=0 skipped=0 seconds=0.9
+- commit B3 9d498139cf bridge duplication
+- tests fast passed=1 failed=0 skipped=0 seconds=0.1
+- commit X5 7dc28050e6 jxa fixtures
+- tests fast passed=0 failed=1 skipped=0 seconds=0.0
+- tests fast passed=1 failed=0 skipped=0 seconds=0.0
+- tests fast passed=1 failed=0 skipped=0 seconds=0.0
+- tests fast passed=8 failed=1 skipped=0 seconds=0.1
+- tests fast passed=122 failed=0 skipped=0 seconds=1.0
+- commit D1 3dbd9a16eb docs
+- commit B1 5e83bff8cf formatProjects
+- Ruling: on a failed nested completed() batch read the bridge falls back to one read per project - the base lost one project on a failed read, the batch default [] zeroed every project without an error (bridge review finding, tier 3) - cost if wrong: about 10 lines of fallback code that never runs
+- tests fast passed=18 failed=5 skipped=0 seconds=0.1
+- tests fast passed=124 failed=0 skipped=0 seconds=0.9
+- tests fast passed=124 failed=0 skipped=0 seconds=0.9
+- tests fast passed=124 failed=0 skipped=0 seconds=0.9
+- commit B1 ca7f012ee2 formatProjects
+- commit B2 d9baadfb0f review and collect
+- tests full passed=303 failed=0 skipped=0 seconds=1.0
+- tests fast passed=123 failed=6 skipped=0 seconds=0.9
+- tests fast passed=127 failed=2 skipped=0 seconds=0.9
+- tests fast passed=129 failed=0 skipped=0 seconds=0.9
+- commit B1 c5bbf48151 formatProjects
+- Ruling: single-project ops look a project up with Project.byIdentifier and fall back to Task.byIdentifier(id).project; a row that is still null raises an error - live check C2 failed because JXA reports the root task id for a project created through JXA and the in-app Project.id differs (fixer F-C2, smoke test green after the fix) - cost if wrong: one more in-app lookup per missed project
+- Incident: check C2's first run left one empty project of-selftest-<epoch>, id ouQXqvk86HX, in OmniFocus. The owner deletes it. Parity fails in 6 cases while it exists (one added project); C1 is rerun after the deletion.
+- Incident (known base behavior, left alone): project JSON has parentFolder null for every project, because JXA throws on that property.
+- tests full passed=308 failed=0 skipped=0 seconds=1.0
+- commit D1 c36a6c787b docs
+- tests full passed=308 failed=0 skipped=0 seconds=1.0
+- tests fast passed=24 failed=0 skipped=0 seconds=1.2
+- commit S5 b3a8367bc1 short-id seams and env helpers
+- tests full passed=308 failed=0 skipped=0 seconds=1.0
+- final review: round 1 CHANGES_REQUESTED (1, short-id cap test), round 2 APPROVED; live: C1 PASS x3 (before the leftover project), C2 PASS, C3 PASS, A/B base vs branch 91-112% (noise); open: C1 rerun after the owner deletes project ouQXqvk86HX; lines hand-written 12,605 -> 11,795 (target 11,700 missed by 95: fallbacks and their tests)
+- Owner decision (question tool, today): a checker deleted the leftover project ouQXqvk86HX after a name guard (of-selftest-1797173332); parity PARITY OK after it. Owner decision: fix review for populated periods before shipping; then commit per task, PR and merge.
+- tests fast passed=10 failed=6 skipped=0 seconds=0.1
+- tests fast passed=135 failed=0 skipped=0 seconds=0.9
+- commit B2 5c71ac812d review and collect
+- commit B1 b94542c97e formatProjects
+- Ruling: review and collect use two read modes for completed tasks: under 120 matches one lean in-app script, from 120 matches batch reads with an in-app fallback - measured break-even 120 to 135 (fixer F-B2-2); review with 21 tasks about 450 ms (was about 1,000), with 209 about 1,300 ms (was 2,500); hashes identical at 0, 21, 60, 209 and 873 tasks in both modes - cost if wrong: a second read path to maintain, 11 lines
+- tests fast passed=32 failed=0 skipped=0 seconds=0.1
+- commit B2 a0ccc2e5f1 review and collect
+- commit D1 ec990b2755 docs
+- tests full passed=316 failed=0 skipped=0 seconds=1.0
+- final review: round 3 APPROVED partial (not counted, since-diff too large), round 4 APPROVED; final live checks on the frozen tree: C1 PASS x3 (medians full 1,219, count 285, review 368 ms), C2 PASS (ok cleanup), C3 PASS; full suite 316 passed

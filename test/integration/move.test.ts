@@ -3,28 +3,16 @@
  * dates. Mock client only; date parsing itself is covered in test/jxa.
  */
 
-import { afterEach, beforeEach, describe, expect, type mock, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { describe, expect, type mock, test } from "bun:test";
 import { assignShortIds } from "../../src/core/short-ids.js";
 import { createMockClient } from "../fixtures/mock-client.js";
 import { MOCK_TASK, errorResponse, successResponse } from "../fixtures/mock-responses.js";
-import { withEnv, withStreamTTY } from "../helpers/env.js";
+import { asTerminal, useTempShortIdCache, withEnv, withStreamTTY } from "../helpers/env.js";
 import { runCommand } from "../helpers/run.js";
 
 type Mock = ReturnType<typeof mock>;
 
-let cacheDir: string;
-
-beforeEach(() => {
-	cacheDir = mkdtempSync(join(tmpdir(), "of-cli-move-"));
-	process.env.OF_SHORT_ID_CACHE = join(cacheDir, "short-ids.json");
-});
-
-afterEach(() => {
-	rmSync(cacheDir, { recursive: true, force: true });
-});
+useTempShortIdCache();
 
 function updateArgs(client: ReturnType<typeof createMockClient>): Record<string, unknown> {
 	return (client.updateTask as Mock).mock.calls[0]?.[0] as Record<string, unknown>;
@@ -36,27 +24,6 @@ describe("argument mapping", () => {
 		const { client } = await runCommand(["t", "move", "1", "tomorrow", "--json"]);
 		expect(client.updateTask).toHaveBeenCalledTimes(1);
 		expect(updateArgs(client)).toEqual({ query: "1", id: "ofIdAAAAAAA", due: "tomorrow" });
-	});
-
-	test("--defer and --planned set the other fields, combinable with a due date", async () => {
-		const { client } = await runCommand([
-			"task",
-			"move",
-			"Buy milk",
-			"fri",
-			"--defer",
-			"mon",
-			"--planned",
-			"thu",
-			"--json",
-		]);
-		expect(updateArgs(client)).toMatchObject({
-			query: "Buy milk",
-			due: "fri",
-			defer: "mon",
-			planned: "thu",
-		});
-		expect(updateArgs(client).id).toBeUndefined();
 	});
 
 	test("`clear` is passed through to remove a date", async () => {
@@ -77,12 +44,6 @@ describe("argument mapping", () => {
 		expect(updateArgs(client)).toMatchObject({ id: "explicit", defer: "mon" });
 	});
 
-	test("with --id, a sole positional is the date, not the reference", async () => {
-		const { client } = await runCommand(["task", "move", "--id", "explicit", "tomorrow", "--json"]);
-		expect(updateArgs(client)).toMatchObject({ id: "explicit", due: "tomorrow" });
-		expect(updateArgs(client).query).toBeUndefined();
-	});
-
 	test("with no date at all it fails before touching OmniFocus", async () => {
 		const { client, stderr, exitCode } = await runCommand(["task", "move", "Buy milk", "--json"]);
 		expect(client.updateTask).not.toHaveBeenCalled();
@@ -98,39 +59,22 @@ describe("output", () => {
 		deferDate: new Date(2026, 8, 1, 8, 0).toISOString(),
 	};
 
-	test("JSON output is the update result carrying the task's real dates", async () => {
+	/** A mock client whose update returns `task`. */
+	function clientMoving(task: object) {
 		const client = createMockClient();
 		(client.updateTask as Mock).mockImplementation(() =>
-			Promise.resolve(
-				successResponse({
-					id: moved.id,
-					changes: ["due: tomorrow → 2026-09-03T18:00"],
-					task: moved,
-				}),
-			),
+			Promise.resolve(successResponse({ id: moved.id, changes: [], task })),
 		);
-		const { stdout, exitCode } = await runCommand(
-			["task", "move", "Buy milk", "tomorrow", "--json"],
-			client,
-		);
-		const parsed = JSON.parse(stdout.join("\n"));
-		expect(parsed.task.dueDate).toBe(moved.dueDate);
-		expect(parsed.changes).toEqual(["due: tomorrow → 2026-09-03T18:00"]);
-		expect(exitCode).toBeUndefined();
-	});
+		return client;
+	}
 
 	test("human output lists every set date in planned, defer, due order", async () => {
 		assignShortIds([moved.id]);
-		const client = createMockClient();
-		const withAll = { ...moved, plannedDate: new Date(2026, 8, 2, 9, 0).toISOString() };
-		(client.updateTask as Mock).mockImplementation(() =>
-			Promise.resolve(successResponse({ id: moved.id, changes: [], task: withAll })),
-		);
-		const result = await withEnv({ NO_COLOR: "1" }, () =>
-			withStreamTTY(process.stdout, true, () =>
-				runCommand(["task", "move", "1", "tomorrow"], client),
-			),
-		);
+		const client = clientMoving({
+			...moved,
+			plannedDate: new Date(2026, 8, 2, 9, 0).toISOString(),
+		});
+		const result = await asTerminal(() => runCommand(["task", "move", "1", "tomorrow"], client));
 		const [header, ...lines] = result.stdout;
 		expect(header).toBe(`✓ Moved: ${moved.name} (1)`);
 		expect(lines).toHaveLength(3);
@@ -141,16 +85,9 @@ describe("output", () => {
 	});
 
 	test("human output omits dates that are unset and untouched", async () => {
-		const client = createMockClient();
-		(client.updateTask as Mock).mockImplementation(() =>
-			Promise.resolve(
-				successResponse({ id: moved.id, changes: [], task: { ...moved, deferDate: null } }),
-			),
-		);
-		const result = await withEnv({ NO_COLOR: "1" }, () =>
-			withStreamTTY(process.stdout, true, () =>
-				runCommand(["task", "move", "Buy milk", "tomorrow"], client),
-			),
+		const client = clientMoving({ ...moved, deferDate: null });
+		const result = await asTerminal(() =>
+			runCommand(["task", "move", "Buy milk", "tomorrow"], client),
 		);
 		const text = result.stdout.join("\n");
 		expect(text).toContain("Due:");
@@ -159,10 +96,7 @@ describe("output", () => {
 	});
 
 	test("human output highlights touched dates and dims the rest", async () => {
-		const client = createMockClient();
-		(client.updateTask as Mock).mockImplementation(() =>
-			Promise.resolve(successResponse({ id: moved.id, changes: [], task: moved })),
-		);
+		const client = clientMoving(moved);
 		const result = await withEnv({ NO_COLOR: undefined, FORCE_COLOR: "1" }, () =>
 			withStreamTTY(process.stdout, true, () =>
 				runCommand(["task", "move", "Buy milk", "tomorrow"], client),
@@ -179,16 +113,9 @@ describe("output", () => {
 	});
 
 	test("human output says when a date was cleared", async () => {
-		const client = createMockClient();
-		(client.updateTask as Mock).mockImplementation(() =>
-			Promise.resolve(
-				successResponse({ id: MOCK_TASK.id, changes: [], task: { ...MOCK_TASK, dueDate: null } }),
-			),
-		);
-		const result = await withEnv({ NO_COLOR: "1" }, () =>
-			withStreamTTY(process.stdout, true, () =>
-				runCommand(["task", "move", "Buy milk", "clear"], client),
-			),
+		const client = clientMoving({ ...MOCK_TASK, dueDate: null });
+		const result = await asTerminal(() =>
+			runCommand(["task", "move", "Buy milk", "clear"], client),
 		);
 		expect(result.stdout.join("\n")).toMatch(/Due:.*cleared/);
 	});

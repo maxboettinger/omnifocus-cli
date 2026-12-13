@@ -7,10 +7,9 @@ A TypeScript CLI for managing OmniFocus from the terminal. Built on Bun + Comman
 
 ## Requirements
 
-- macOS (uses Apple Events via `osascript`) — on other platforms the CLI exits with a clear error
+- macOS (uses Apple Events via `osascript`). On other platforms the CLI exits with a clear error
 - [Bun](https://bun.sh/) >= 1.0
 - OmniFocus installed and running
-- For the AI commands only: an [OpenRouter](https://openrouter.ai/) API key (see [AI features](#ai-features))
 
 ### First run: Automation permission
 
@@ -100,7 +99,7 @@ $ of task list --filter all
 
 | Glyph | Meaning |
 | --- | --- |
-| *(none)* | Active — available to work on |
+| *(none)* | Active, available to work on |
 | `✓` | Completed, or sitting inside a completed project |
 | `⊘` | Dropped, or sitting inside a dropped project |
 | `‖` | Blocked by a preceding task in a sequential group (an on-hold project) |
@@ -158,8 +157,8 @@ Built for both humans and scripts/agents:
   them, `FORCE_COLOR` forces them.
 - **Progress**: in human mode on an interactive terminal, a spinner on stderr shows which
   OmniFocus round-trip is in flight and is erased before output appears. It never appears in
-  JSON mode (`--json` or piped stdout), under `CI`, or on `TERM=dumb` — the JSON interface is
-  for agents and carries no UI chrome at all.
+  JSON mode (`--json` or piped stdout), under `CI`, or on `TERM=dumb`. The JSON interface is
+  for agents and carries no UI chrome.
 
 ### Tasks
 
@@ -222,7 +221,7 @@ $ of t move 13 tomorrow
 `Could not understand date "..."` before anything is changed, and the `changes` list in the
 result shows the resolved time (`due: tomorrow → 2026-09-03T18:00`).
 
-Duration flags (`--offset`, `--repeat`) accept `[-+]?((\\d+h)?(\\d+m)?(\\d+s)?)` such as `-1h`, `30m`, `1h30m`, `90s`, `+2h15m`. Explicit zeros are valid: `--offset 0s` fires a due-relative notification exactly at the due time.
+Notification duration flags (`--offset`, `--repeat`) accept `[-+]?((\d+h)?(\d+m)?(\d+s)?)` such as `-1h`, `30m`, `1h30m`, `90s`, `+2h15m`. Explicit zeros are valid: `--offset 0s` fires a due-relative notification exactly at the due time.
 
 ### Task Notifications
 
@@ -292,81 +291,8 @@ echo '["id1", "id2"]' | of bulk complete
 ```
 
 Bulk commands (and `inbox process-many`) read their JSON payload from stdin and error
-immediately with a usage example if nothing is piped. Arbitrarily large payloads are safe —
-oversized commands are streamed to the bridge instead of passed as process arguments.
-
-### AI features
-
-Two verbs talk to a language model through [OpenRouter](https://openrouter.ai/). They need an
-API key, and nothing else in the CLI does — every other command works without one.
-
-```bash
-export OPENROUTER_API_KEY=sk-or-...        # or put it in the config file below
-export OF_AI_MODEL=openai/gpt-4.1-mini     # optional; default is google/gemini-3.8-flash
-```
-
-Config file: `~/.config/omnifocus-cli/config.json` (`$XDG_CONFIG_HOME` respected):
-
-```json
-{ "ai": { "apiKey": "sk-or-...", "model": "google/gemini-3.8-flash" } }
-```
-
-Precedence is `--model` flag > `$OF_AI_MODEL` > config file > default; the key comes from
-`$OPENROUTER_API_KEY`, else the config file. Any model id OpenRouter routes works
-(`openrouter/auto`, `:nitro`/`:floor` suffixes included), but `task breakdown` needs a model
-that supports strict JSON-schema output.
-
-**Break a task into nano tasks** — granular, single-action subtasks designed for people for
-whom starting is the hard part (the prompt is AuDHD-aware: an ignition step first, one
-observable action per task, 2–10 minutes each, implicit prep made explicit, no vague verbs):
-
-```bash
-of task breakdown 42                           # or `of t b 42`
-of task breakdown 42 --context "I only have the evenings this week"
-```
-
-The model sees the whole picture — the task, its parents, its project, subtasks that already
-exist (completed ones included), its siblings and your tag list — and answers with a
-structured plan. You get a preview:
-
-```
-Plan for: File the tax return — new subtasks in order
-Ignition first, then the portal.
-
-1 Open the tax portal in the browser 1min
-2 Find last year's return PDF in ~/Documents/Taxes 3min [@computer]
-3 Log in with the ID card app (in order) 5min
-  3.1 Plug in the card reader 1min
-  3.2 Enter the PIN 1min
-
-5 tasks, ~11 min total
-
-[a]pply, [r]evise or [q]uit:
-```
-
-`r` asks what should change and sends your feedback back with the full conversation, as often
-as you like; `a` creates the whole tree in one OmniFocus round-trip (nesting, estimates, tags,
-sequential/parallel on every level, and the target task's own ordering); `q`, Esc or Ctrl-C
-changes nothing. `--apply` skips the preview.
-
-For scripts and agents: `of task breakdown 42 --json` prints `{ target, model, plan,
-applied: null }` and never touches OmniFocus; add `--apply` to create the tasks and get
-`applied` (the per-item result, exit 1 if any item failed).
-
-**Work out why you are avoiding something** — a "five whys" coaching session:
-
-```bash
-of task why 42                                 # or `of t w 42`
-of task why                                    # no task, start from "what are you avoiding?"
-```
-
-The coach asks one question at a time, adapts to your answers, and keeps going until you leave
-with Esc, Ctrl-C, Ctrl-D or `/quit`. It is a terminal-only session: it refuses `--json` and
-piped stdin.
-
-**Prompts are plain Markdown** in [`src/prompts/`](src/prompts/) (`why.md`, `breakdown.md`).
-They are embedded in the binary, and any of them can be overridden without rebuilding by
-putting a file of the same name in `~/.config/omnifocus-cli/prompts/` (or `$OF_PROMPTS_DIR`).
+immediately with a usage example if nothing is piped. A bulk command takes up to 100 items. Large
+payloads are streamed to the bridge instead of passed as process arguments.
 
 ### Shell completions
 
@@ -390,9 +316,9 @@ of collect --days 14          # recently completed tasks
 
 | Command | Description |
 |---------|-------------|
-| `task add` | Create a new task; add `--parent`/`--parent-id` to create it as a subtask |
+| `task add` | Create a task; `--parent`/`--parent-id` makes it a subtask. Also takes `--estimate <minutes>`, `--repeat <rrule>` and `--repeat-method <method>` |
 | `task list` | List tasks by filter (available, flagged, due-soon, overdue, inbox, all) |
-| `task update` | Update task properties |
+| `task update` | Update task properties, including `--note-append`, `--remove-tag`, `--unflag`, `--estimate <minutes\|clear>`, `--parallel` and `--repeat-method` |
 | `task complete` | Complete (or reopen with `--incomplete`) one or more tasks |
 | `task move` | Reschedule a task's due (positional), `--defer`, `--planned` dates |
 | `task delete` | Permanently delete a task (requires `--confirm`) |
@@ -404,29 +330,27 @@ of collect --days 14          # recently completed tasks
 | `task notification delete` | Delete a task notification |
 | `task notification clear` | Clear all task notifications (requires `--confirm`) |
 | `task tag` | Apply tags to a task |
-| `task breakdown` | AI: split a task into nano subtasks, preview, revise, apply (`--json` prints the plan) |
-| `task why` | AI: interactive five-whys session about an avoided task |
 | `project add` | Create a new project |
-| `project list` | List projects |
+| `project list` | List projects; `--full` for every field, `--active-only` for projects with open tasks |
 | `project show` | Show project details |
-| `project update` | Update project properties |
+| `project update` | Update project properties, including `--note-append`, `--parallel` and `--unflag` |
 | `project rename` | Rename a project |
 | `project delete` | Delete a project (requires `--confirm`) |
 | `tag add` | Create a new tag |
-| `tag list` | List all tags |
+| `tag list` | List all tags; `--active-only` keeps tags with active tasks |
 | `tag tasks` | List tasks with a specific tag |
 | `tag rename` | Rename a tag |
 | `tag delete` | Delete a tag (requires `--confirm`) |
 | `folder add` | Create a new folder |
 | `folder list` | List folders |
-| `inbox list` | List inbox tasks |
+| `inbox list` | List inbox tasks; `--newest-first` sorts by creation date before `--limit` |
 | `inbox add` | Create a task in the inbox, same command as `task add`; `--project` files it |
-| `inbox process` | Process an inbox task (move, tag, complete, delete) |
+| `inbox process` | Process an inbox task (same edit flags as `task update`, plus complete and delete); `--dry-run` shows the changes only |
 | `inbox process-many` | Process inbox tasks from JSON (stdin) |
 | `bulk add` | Create tasks from JSON (stdin) |
 | `bulk update` | Update tasks from JSON (stdin) |
 | `bulk complete` | Complete tasks by ID (stdin) |
-| `forecast` (`fc`) | Daily categorized forecast (overdue, due, planned, upcoming) |
+| `forecast` (`fc`) | Daily categorized forecast (overdue, due, planned, upcoming); `--include-flagged` and `--include-available` add those buckets |
 | `review` | Weekly review summary |
 | `stats` | Task and project statistics |
 | `collect` | List recently completed tasks |
@@ -436,7 +360,7 @@ Verb aliases, per noun (`of <noun> --help` lists them):
 
 | Noun | Verb aliases |
 |------|--------------|
-| `task` | `a`dd `l`ist `s`how `f` search `u`pdate `m`ove `c`omplete `g` tag `d`elete `n`otification `b`reakdown `w`hy |
+| `task` | `a`dd `l`ist `s`how `f` search `u`pdate `m`ove `c`omplete `g` tag `d`elete `n`otification |
 | `task notification` | `l`ist `a`dd `u`pdate `d`elete `c`lear |
 | `project` | `a`dd `l`ist `s`how `u`pdate `r`ename `d`elete |
 | `tag` | `a`dd `l`ist `t`asks `r`ename `d`elete |
@@ -447,13 +371,19 @@ Verb aliases, per noun (`of <noun> --help` lists them):
 ## Development
 
 ```bash
-bun test              # run all tests
-bun run check         # Biome lint + format check
-bun run typecheck     # TypeScript strict mode
-bun run build         # compile to standalone binary: ./of
+bun test                          # run all tests
+bun run check                     # Biome lint + format check
+bun run typecheck                 # TypeScript strict mode
+bun run build                     # compile to standalone binary: ./of
 bun run dev -- task list --json   # run in dev mode
+bun run bench                     # benchmarks against scripts/bench-baseline.json
+bun run test:live --confirm       # smoke test against the real OmniFocus app
 scripts/build-release.sh          # both Mac binaries + checksums into dist/
 ```
+
+`bun run bench --live` also times read-only commands against OmniFocus, and `--update` rewrites
+the baseline. `test:live` creates one project named `of-selftest-<timestamp>`, works inside it and
+deletes it again.
 
 ### Releasing
 
@@ -463,36 +393,14 @@ changelog section as notes, publishes to npm, and updates the Homebrew tap.
 
 ### Architecture
 
-Three clean layers:
+Three layers:
 
-1. **CLI** (`src/commands/`) -- Commander.js commands. Parse args, call client, format output. Assembled by `src/program.ts`; `src/index.ts` is the thin executable entry point.
-2. **Client** (`src/core/client.ts`) -- `OmniFocusClient` interface. Each method maps to a bridge op.
-3. **Bridge** (`src/core/bridge.ts` + `src/jxa/bridge.js`) -- Single JXA script. JSON command in, JSON response out. Commands over 128KB are piped through stdin (`@stdin` sentinel) to stay clear of ARG_MAX.
+1. **CLI** (`src/commands/`): one Commander file per noun. Parses arguments, calls the client, prints the result. Assembled by `src/program.ts`; `src/index.ts` is the executable entry point.
+2. **Client** (`src/core/client.ts`): implements the `OmniFocusClient` interface. Each method maps to one bridge op.
+3. **Bridge** (`src/core/bridge.ts` + `src/jxa/bridge.js`): one JXA script, JSON command in, JSON response out. Commands over 128KB go through stdin (`@stdin`) to stay under ARG_MAX.
 
-Human-mode presentation is split from those layers: `src/core/output.ts` renders OmniFocus
-entities, and `src/core/ui/` holds entity-agnostic terminal primitives (ANSI colors,
-interactivity detection, the progress spinner, the interactive prompter). The spinner is a
-decorator over the client (`withProgress`) wired once in `src/index.ts`, so commands never
-know it exists.
-
-The language model is a second injected seam beside the OmniFocus client: `src/core/ai/`
-defines an `AIClient` interface (`chat`, `stream`, `structured`), config resolution, the
-prompt loader and the OpenRouter adapter — the only module that imports the SDK, and only
-lazily, so runs that never use a model never load it. `buildProgram(client, ai)` threads both
-clients into every verb.
-
-### Testing
-
-Tests use mocked `OmniFocusClient` implementations and a scripted fake `AIClient` -- no
-OmniFocus and no network required. Integration tests verify the full command-parse-to-output
-flow, including the interactive preview/revise loop through a fake terminal. The OpenRouter
-adapter is tested with the real SDK against a local fake HTTP endpoint.
-
-```bash
-bun test                           # all tests
-bun test test/integration/         # integration only
-bun test test/core/                # unit only
-```
+Design notes live in the `docs.md` file next to each layer. Tests run against mocks and a stubbed
+bridge environment, so they need neither OmniFocus nor a network.
 
 ## License
 

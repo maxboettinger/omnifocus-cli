@@ -48,6 +48,11 @@ const LIVE_COMMANDS: Record<string, string[]> = {
 	"inbox list": ["inbox", "list", "--json"],
 	forecast: ["forecast", "--json"],
 	"project list": ["project", "list", "--json"],
+	"project list --full": ["project", "list", "--full", "--json"],
+	"project list --count": ["project", "list", "--count", "--json"],
+	// Both grow with the completed tasks of the last 7 days: compare `items` before reading `ms`.
+	review: ["review", "--json"],
+	collect: ["collect", "--json"],
 	stats: ["stats", "--json"],
 };
 

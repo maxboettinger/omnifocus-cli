@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title description">
+  <title id="title">omnifocus-cli</title>
+  <desc id="description">A violet terminal prompt with a right-pointing chevron and an underscore.</desc>
+  <defs>
+    <linearGradient id="chevron" x1="40" y1="31" x2="118" y2="151" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c277ff"/>
+      <stop offset=".55" stop-color="#ae54fc"/>
+      <stop offset="1" stop-color="#9f43eb"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="110" y1="130" x2="32" y2="208" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9038ce"/>
+      <stop offset=".5" stop-color="#aa50f4"/>
+      <stop offset="1" stop-color="#bc68ff"/>
+    </linearGradient>
+    <linearGradient id="underscore" x1="112" y1="225" x2="245" y2="181" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a346ed"/>
+      <stop offset="1" stop-color="#bd69ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fold)" d="M18 192 94 116 134 132 134 144 52 226Q46 232 40 226L18 204Q12 198 18 192Z"/>
+  <path fill="url(#chevron)" d="M18 52 40 30Q46 24 52 30L138 116Q150 128 138 140L105 173Q116 162 105 151L18 64Q12 58 18 52Z"/>
+  <path fill="url(#underscore)" d="M119 217 147 189Q151 185 157 185H236Q245 185 245 194V220Q245 229 236 229H124Q107 229 119 217Z"/>
+</svg>

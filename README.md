@@ -5,6 +5,13 @@
 <h1 align="center">omnifocus-cli</h1>
 
 <p align="center">
+  <a href="https://github.com/maxboettinger/omnifocus-cli/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/maxboettinger/omnifocus-cli/ci.yml?branch=main&amp;label=CI" alt="CI status on main"></a>
+  <a href="https://github.com/maxboettinger/omnifocus-cli/releases/latest"><img src="https://img.shields.io/github/v/release/maxboettinger/omnifocus-cli" alt="Latest GitHub release"></a>
+  <a href="https://github.com/maxboettinger/homebrew-tap"><img src="https://img.shields.io/badge/Homebrew-tap-FBB040?logo=homebrew&amp;logoColor=white" alt="Homebrew tap"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/maxboettinger/omnifocus-cli" alt="MIT license"></a>
+</p>
+
+<p align="center">
   Manage OmniFocus tasks and projects from the macOS terminal with <code>of</code>.
 </p>
 

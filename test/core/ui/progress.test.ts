@@ -1,8 +1,13 @@
-import { afterEach, describe, expect, type mock, test } from "bun:test";
-import { setProgressEnabled, withProgress } from "../../../src/core/ui/progress.js";
+import { afterEach, describe, expect, type mock, spyOn, test } from "bun:test";
+import {
+	formatElapsed,
+	printSummary,
+	setProgressEnabled,
+	withProgress,
+} from "../../../src/core/ui/progress.js";
 import { createMockClient } from "../../fixtures/mock-client.js";
 import { MOCK_TASK, errorResponse, successResponse } from "../../fixtures/mock-responses.js";
-import { withEnv } from "../../helpers/env.js";
+import { withEnv, withStreamTTY } from "../../helpers/env.js";
 
 const INTERACTIVE_ENV = { CI: undefined, TERM: "xterm-256color" };
 const SHOW_CURSOR = "\x1b[?25h";
@@ -146,5 +151,44 @@ describe("withProgress", () => {
 
 		expect(result).toBe(failure);
 		expect(stream.writes.join("").endsWith(SHOW_CURSOR)).toBe(true);
+	});
+});
+
+describe("formatElapsed", () => {
+	test.each([
+		[0.4, "0ms"],
+		[423.4, "423ms"],
+		[999.4, "999ms"],
+		[999.6, "1.0s"],
+		[1234, "1.2s"],
+		[59_949, "59.9s"],
+		[59_950, "1m 0s"],
+		[72_400, "1m 12s"],
+		[119_600, "2m 0s"],
+	])("%p ms reads %p", (ms, expected) => {
+		expect(formatElapsed(ms)).toBe(expected);
+	});
+});
+
+describe("printSummary", () => {
+	function printed(stderrIsTTY: boolean): unknown[][] {
+		setProgressEnabled(true, () => 423);
+		const spy = spyOn(process.stderr, "write").mockImplementation(() => true);
+		try {
+			withEnv({ ...INTERACTIVE_ENV, NO_COLOR: "1" }, () =>
+				withStreamTTY(process.stderr, stderrIsTTY, () => printSummary("3 tasks")),
+			);
+			return [...spy.mock.calls];
+		} finally {
+			spy.mockRestore();
+		}
+	}
+
+	test("prints on a terminal", () => {
+		expect(printed(true)).toEqual([["3 tasks · 423ms\n"]]);
+	});
+
+	test("keeps a piped stderr free of it, which carries JSON lines only", () => {
+		expect(printed(false)).toEqual([]);
 	});
 });

@@ -20,4 +20,7 @@ for await (const chunk of process.stdin) {
 const stdin = Buffer.concat(chunks).toString("utf-8");
 const lastArg = process.argv.at(-1) ?? "";
 
-console.log(JSON.stringify({ ok: true, data: { lastArg, stdinLength: stdin.length } }));
+console.log(
+	process.env.OF_STUB_RESPONSE ??
+		JSON.stringify({ ok: true, data: { lastArg, stdinLength: stdin.length } }),
+);

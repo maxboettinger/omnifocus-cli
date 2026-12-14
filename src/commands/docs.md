@@ -12,7 +12,7 @@ The CLI layer: parse arguments, call the client, print the result, report errors
 - Standalone commands `forecast` (`fc`), `review`, `stats`, `collect` and `completion` have their own files and attach to the root.
 - Aliases are fixed single letters, not prefixes, so adding a verb never moves one. `task search` is `f`, `task tag` is `g`, `inbox process-many` has none.
 - `registerTaskAdd` is mounted twice, as `task add` and `inbox add`.
-- `action.ts`: `runAction(handler)` resolves the output format, passes `{ format, opts, emit }` to the handler and turns a thrown `CLIError` into `outputError()` plus its exit code. `ctx.emit(data, human)` prints JSON or calls the human renderer.
+- `action.ts`: `runAction(handler)` resolves the output format, passes `{ format, opts, emit }` to the handler and turns a thrown `CLIError` into `outputError()` plus its exit code. `ctx.emit(data, human, summary?)` prints JSON or calls the human renderer. Pass an outcome for commands without a footer. Renderers with counts print their own timed footer before any limit warning or exit.
 - `options/` holds flags used by several verbs: `common.ts` (`--confirm`, `--limit`, list query flags), `refs.ts` (task and project references), `task-fields.ts` (dates and edit flags). A flag used by one verb stays in its noun file.
 
 ### Things to know

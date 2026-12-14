@@ -23,7 +23,7 @@ import type { OmniFocusClient } from "./core/types.js";
 import { setProgressEnabled } from "./core/ui/progress.js";
 
 /** @param client - the OmniFocus seam (real or mock) */
-export function buildProgram(client: OmniFocusClient): Command {
+export function buildProgram(client: OmniFocusClient, elapsedMs?: () => number): Command {
 	const program = new Command();
 
 	program
@@ -32,12 +32,12 @@ export function buildProgram(client: OmniFocusClient): Command {
 		.version(pkg.version)
 		.option("--json", "Output in JSON format");
 
-	// Progress chrome (spinners on stderr) is opt-in per invocation: it is
+	// Progress chrome (spinner and elapsed time on stderr) is opt-in per invocation: it is
 	// allowed only when the resolved output format is human. JSON runs —
 	// explicit --json, piped stdout, agent harnesses — never see it.
 	program.hook("preAction", (_thisCommand, actionCommand) => {
 		const json = actionCommand.optsWithGlobals().json as boolean | undefined;
-		setProgressEnabled(resolveFormat(json) === "human");
+		setProgressEnabled(resolveFormat(json) === "human", elapsedMs);
 	});
 
 	registerTaskCommands(program, client);

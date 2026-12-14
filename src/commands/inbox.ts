@@ -11,6 +11,7 @@ import {
 import { resolveTaskRef } from "../core/short-ids.js";
 import { readJsonArray } from "../core/stdin.js";
 import type { InboxProcessOptions, OmniFocusClient } from "../core/types.js";
+import { printSummary } from "../core/ui/progress.js";
 import { runAction } from "./action.js";
 import { limitOption, requireConfirm } from "./options/common.js";
 import { readTaskEdits, taskEditOptions } from "./options/task-fields.js";
@@ -81,11 +82,11 @@ export function registerInboxCommands(parent: Command, client: OmniFocusClient):
 				}),
 			);
 			ctx.emit(data, (d) => {
+				const action = opts.delete ? "Deleted" : opts.complete ? "Completed" : "Processed";
 				if (opts.dryRun) outputSuccess("Dry run - changes that would be made:");
-				else if (opts.delete) outputSuccess(`Deleted inbox item: ${ref}`);
-				else if (opts.complete) outputSuccess(`Completed inbox item: ${ref}`);
-				else outputSuccess(`Processed inbox item: ${ref}`);
+				else outputSuccess(`${action} inbox item: ${ref}`);
 				if (d.changes && d.changes.length > 0) outputChanges("inbox item", ref, d.changes);
+				printSummary(`1 inbox item ${opts.dryRun ? "previewed" : action.toLowerCase()}`);
 			});
 		}),
 	);

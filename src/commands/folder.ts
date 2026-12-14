@@ -19,10 +19,14 @@ export function registerFolderCommands(parent: Command, client: OmniFocusClient)
 				const data = unwrapBridgeResponse(
 					await client.createFolder(name, { parent: ctx.opts.parent as string | undefined }),
 				);
-				ctx.emit(data, (d) => {
-					const parentInfo = d.parentFolder ? ` in ${d.parentFolder}` : "";
-					outputSuccess(`Created folder: ${d.name}${parentInfo}`);
-				});
+				ctx.emit(
+					data,
+					(d) => {
+						const parentInfo = d.parentFolder ? ` in ${d.parentFolder}` : "";
+						outputSuccess(`Created folder: ${d.name}${parentInfo}`);
+					},
+					"1 folder created",
+				);
 			}),
 		);
 

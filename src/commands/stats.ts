@@ -1,8 +1,9 @@
 import type { Command } from "commander";
 import { unwrapBridgeResponse } from "../core/client.js";
-import { percent } from "../core/output.js";
+import { countLabel, percent } from "../core/output.js";
 import type { OmniFocusClient } from "../core/types.js";
 import { bold, green, red, yellow } from "../core/ui/colors.js";
+import { printSummary } from "../core/ui/progress.js";
 import { runAction } from "./action.js";
 
 export function registerStatsCommand(program: Command, client: OmniFocusClient): void {
@@ -76,6 +77,9 @@ export function registerStatsCommand(program: Command, client: OmniFocusClient):
 					if (data.tasks.blocked > 0) {
 						console.log(`  ${yellow("🚫")} ${data.tasks.blocked} blocked tasks`);
 					}
+					printSummary(
+						`\n${countLabel(data.tasks.total, "task")} · ${countLabel(data.projects.total, "project")}`,
+					);
 				});
 			}),
 		);

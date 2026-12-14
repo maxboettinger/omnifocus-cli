@@ -5,6 +5,7 @@
 
 import type { Writable } from "node:stream";
 import type { OmniFocusClient } from "../types.js";
+import { dim } from "./colors.js";
 import { type TerminalStream, isInteractive } from "./terminal.js";
 
 interface ProgressStream extends TerminalStream {
@@ -37,9 +38,11 @@ const PROGRESS_LABELS: ProgressLabels = {
 };
 
 let progressEnabled = false;
+let elapsedMs: (() => number) | undefined;
 
-export function setProgressEnabled(enabled: boolean): void {
+export function setProgressEnabled(enabled: boolean, clock?: () => number): void {
 	progressEnabled = enabled;
+	elapsedMs = enabled ? clock : undefined;
 }
 
 interface ActiveSpinner {
@@ -76,4 +79,27 @@ export function withProgress(
 			};
 		},
 	});
+}
+
+/** "423ms", "1.2s", "1m 12s". Rounds first, so 999.6 reads "1.0s" and not "1000ms". */
+export function formatElapsed(ms: number): string {
+	const rounded = Math.round(ms);
+	if (rounded < 1000) return `${rounded}ms`;
+	if (rounded < 59_950) return `${(rounded / 1000).toFixed(1)}s`;
+	const seconds = Math.round(rounded / 1000);
+	return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}
+
+export function elapsedSuffix(): string {
+	return elapsedMs && isInteractive(process.stderr) ? ` · ${formatElapsed(elapsedMs())}` : "";
+}
+
+/** True when the timed summary replaced the ordinary result footer. */
+export function printSummary(label: string): boolean {
+	const suffix = elapsedSuffix();
+	if (!suffix) return false;
+	// Bun adds red to console.error on a terminal.
+	const gap = label.startsWith("\n") ? "\n" : "";
+	process.stderr.write(`${gap}${dim(label.trimStart() + suffix, process.stderr)}\n`);
+	return true;
 }

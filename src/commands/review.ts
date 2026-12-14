@@ -1,8 +1,10 @@
 import type { Command } from "commander";
 import { unwrapBridgeResponse } from "../core/client.js";
+import { countLabel } from "../core/output.js";
 import { parseIntOption } from "../core/parsers.js";
 import type { OmniFocusClient, ReviewOptions } from "../core/types.js";
 import { bold, dim, green } from "../core/ui/colors.js";
+import { printSummary } from "../core/ui/progress.js";
 import { runAction } from "./action.js";
 
 export function registerReviewCommand(program: Command, client: OmniFocusClient): void {
@@ -68,6 +70,7 @@ export function registerReviewCommand(program: Command, client: OmniFocusClient)
 							console.log(dim(`    ${progressBar}`));
 						}
 					}
+					printSummary(`${countLabel(data.summary.totalCompleted, "task")} completed`);
 				});
 			}),
 		);

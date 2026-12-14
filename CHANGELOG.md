@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Interactive commands show elapsed time beside the result count or outcome in grey,
+  such as `3 tasks · 423ms`. JSON and pipes stay unchanged.
+
 ## [0.3.0] - 2026-12-13
 
 ### Removed

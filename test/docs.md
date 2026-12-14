@@ -10,7 +10,7 @@ Path: @/test
 
 - `core/`: unit tests for `@/src/core`, including the transport against `fixtures/bridge-stub.ts`.
 - `commands/options/`: `requireConfirm` only.
-- `integration/`: argv through the real `buildProgram()` against a mock client. `surface.test.ts` pins help text, output and exit codes in a snapshot.
+- `integration/`: argv through the real `buildProgram()` against a mock client. `surface.test.ts` pins help text, output and exit codes in a snapshot. `elapsed.test.ts` runs `src/index.ts` in a pseudo-terminal.
 - `jxa/`: op handlers of the real `bridge.js`. `jxa/pins.test.ts` and `integration/completion-output.test.ts` are pins: snapshots of current output.
 - `regression/`: tests for `scripts/bench.ts`, run on a copy with a stub CLI.
 

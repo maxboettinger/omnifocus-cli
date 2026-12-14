@@ -1,11 +1,11 @@
 import type { Command } from "commander";
 import { unwrapBridgeResponse } from "../core/client.js";
 import { CLIError } from "../core/errors.js";
-import { outputSuccess } from "../core/output.js";
+import { countLabel, outputFooter, outputSuccess } from "../core/output.js";
 import { parseDurationOrClear, parseDurationToSeconds } from "../core/parsers.js";
 import { resolveTaskRef } from "../core/short-ids.js";
 import type { OFTaskNotification, OmniFocusClient } from "../core/types.js";
-import { dim } from "../core/ui/colors.js";
+import { printSummary } from "../core/ui/progress.js";
 import { runAction } from "./action.js";
 import { requireConfirm } from "./options/common.js";
 import { taskRefArgument } from "./options/refs.js";
@@ -37,10 +37,11 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 			ctx.emit(data, () => {
 				outputSuccess(`Notifications for: ${data.taskName}`);
 				if (data.notifications.length === 0) {
-					console.log(dim("No notifications found."));
+					outputFooter("No notifications found.");
 					return;
 				}
 				for (const n of data.notifications) console.log(formatNotification(n));
+				printSummary(`\n${countLabel(data.notifications.length, "notification")}`);
 			});
 		}),
 	);
@@ -91,8 +92,10 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 						repeatSeconds,
 					}),
 				);
-				ctx.emit(data, () =>
-					outputSuccess(`Added notification ${data.notification.id} to: ${data.taskName}`),
+				ctx.emit(
+					data,
+					() => outputSuccess(`Added notification ${data.notification.id} to: ${data.taskName}`),
+					"1 notification added",
 				);
 			}),
 		);
@@ -128,8 +131,10 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 						repeatSeconds,
 					}),
 				);
-				ctx.emit(data, () =>
-					outputSuccess(`Updated notification ${data.notification.id} on: ${data.taskName}`),
+				ctx.emit(
+					data,
+					() => outputSuccess(`Updated notification ${data.notification.id} on: ${data.taskName}`),
+					"1 notification updated",
 				);
 			}),
 		);
@@ -148,8 +153,10 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 						notificationId,
 					}),
 				);
-				ctx.emit(data, () =>
-					outputSuccess(`Deleted notification ${data.deletedId} from: ${data.taskName}`),
+				ctx.emit(
+					data,
+					() => outputSuccess(`Deleted notification ${data.deletedId} from: ${data.taskName}`),
+					"1 notification deleted",
 				);
 			}),
 		);
@@ -167,8 +174,10 @@ export function registerNotificationCommands(parent: Command, client: OmniFocusC
 						confirm: true,
 					}),
 				);
-				ctx.emit(data, () =>
-					outputSuccess(`Cleared ${data.cleared} notification(s) from: ${data.taskName}`),
+				ctx.emit(
+					data,
+					() => outputSuccess(`Cleared ${data.cleared} notification(s) from: ${data.taskName}`),
+					`${countLabel(data.cleared, "notification")} cleared`,
 				);
 			}),
 		);

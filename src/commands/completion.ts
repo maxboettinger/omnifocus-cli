@@ -1,5 +1,6 @@
 import type { Command } from "commander";
 import { CLIError } from "../core/errors.js";
+import { printSummary } from "../core/ui/progress.js";
 
 /**
  * Shell completion scripts, generated from the live Commander program so
@@ -258,5 +259,8 @@ export function registerCompletionCommand(parent: Command): void {
 		.command("completion")
 		.description("Output shell completion script")
 		.argument("<shell>", "Shell type (bash, zsh, fish)")
-		.action((shell: string) => console.log(generateCompletionScript(parent, shell)));
+		.action((shell: string) => {
+			console.log(generateCompletionScript(parent, shell));
+			printSummary(`${shell} completions generated`);
+		});
 }

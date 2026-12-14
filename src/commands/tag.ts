@@ -21,7 +21,7 @@ export function registerTagCommands(parent: Command, client: OmniFocusClient): v
 		.action(
 			runAction(async (ctx, name: string) => {
 				const data = unwrapBridgeResponse(await client.createTag(name));
-				ctx.emit(data, (d) => outputSuccess(`Created tag: ${d.name}`));
+				ctx.emit(data, (d) => outputSuccess(`Created tag: ${d.name}`), "1 tag created");
 			}),
 		)
 		.alias("a");
@@ -64,7 +64,11 @@ export function registerTagCommands(parent: Command, client: OmniFocusClient): v
 		.action(
 			runAction(async (ctx, name: string, newName: string) => {
 				const data = unwrapBridgeResponse(await client.renameTag(name, newName));
-				ctx.emit(data, (d) => outputSuccess(`Renamed tag from "${d.oldName}" to "${d.newName}"`));
+				ctx.emit(
+					data,
+					(d) => outputSuccess(`Renamed tag from "${d.oldName}" to "${d.newName}"`),
+					"1 tag renamed",
+				);
 			}),
 		)
 		.alias("r");
@@ -78,7 +82,7 @@ export function registerTagCommands(parent: Command, client: OmniFocusClient): v
 			runAction(async (ctx, name: string) => {
 				requireConfirm(ctx.opts, "tag delete");
 				const data = unwrapBridgeResponse(await client.deleteTag(name, { confirm: true }));
-				ctx.emit(data, (d) => outputEntityAction(d.action, d.name));
+				ctx.emit(data, (d) => outputEntityAction(d.action, d.name), "1 tag deleted");
 			}),
 		)
 		.alias("d");

@@ -14,6 +14,7 @@ import { BridgeError, type CLIError } from "./errors.js";
 import { assignShortIds, peekShortId } from "./short-ids.js";
 import type { OFFolder, OFProject, OFProjectCompact, OFTask, OutputFormat } from "./types.js";
 import { bold, cyan, dim, green, red, strike, yellow } from "./ui/colors.js";
+import { elapsedSuffix, printSummary } from "./ui/progress.js";
 
 // ── Format detection ────────────────────────────────────────────────────────
 
@@ -40,7 +41,7 @@ export function outputSuccess(message: string): void {
  * decorated human text. On a terminal, renders human-readable text
  * (including "Did you mean:" candidates for BridgeErrors).
  */
-export function outputError(error: string | CLIError): void {
+export function outputError(error: string | CLIError, final = true): void {
 	const message = typeof error === "string" ? error : error.message;
 	const candidates = error instanceof BridgeError ? error.candidates : undefined;
 
@@ -59,6 +60,13 @@ export function outputError(error: string | CLIError): void {
 			.map((c) => (typeof c === "string" ? undefined : c.id))
 			.filter((id): id is string => id != null);
 		text = error.format(candidateIds.length > 0 ? assignShortIds(candidateIds) : undefined);
+	}
+	// An individual failure in a batch belongs to the batch's final summary.
+	const suffix = final ? elapsedSuffix() : "";
+	if (suffix && text.includes("\n")) {
+		text += `\n${dim(`Command failed${suffix}`, process.stderr)}`;
+	} else if (suffix) {
+		text += dim(suffix, process.stderr);
 	}
 	console.error(`${red("✗", process.stderr)} ${text}`);
 }
@@ -100,6 +108,15 @@ export function outputEntityAction(action: string, name: string, id?: string): v
 	outputSuccess(`${label}: ${bold(name)}${shortId != null ? ` (${shortId})` : ""}`);
 }
 
+export function countLabel(count: number, noun: string): string {
+	return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+/** Preserve the original untimed output when the terminal UI is off. */
+export function outputFooter(label: string): void {
+	if (!printSummary(label)) console.log(dim(label));
+}
+
 // ── Batch results ───────────────────────────────────────────────────────────
 
 export interface BatchItem {
@@ -138,7 +155,9 @@ export function outputBatchSummary(title: string, results: readonly BatchItem[])
 		console.log(red(`\n✗ ${failed.length} failed:`));
 		for (const r of failed) console.log(`  ${r.name ?? r.id ?? "unknown"}: ${r.error}`);
 	}
-	console.log(dim(`\nTotal: ${results.length} items`));
+	if (!printSummary(`\nTotal: ${countLabel(results.length, "item")}`)) {
+		console.log(dim(`\nTotal: ${results.length} items`));
+	}
 	return { succeeded: succeeded.length, failed: failed.length, partial: partial.length };
 }
 
@@ -229,11 +248,11 @@ function outputList<T>(
 		return;
 	}
 	if (items.length === 0) {
-		console.log(dim(`No ${noun}s found.`));
+		outputFooter(`No ${noun}s found.`);
 		return;
 	}
 	for (const item of items) console.log(render(item));
-	console.log(dim(`\n${items.length} ${noun}${items.length === 1 ? "" : "s"}`));
+	outputFooter(`\n${countLabel(items.length, noun)}`);
 }
 
 /** A dimmed "Label:" followed by its value, as every detail view prints it. */

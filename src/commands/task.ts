@@ -3,6 +3,7 @@ import { unwrapBridgeResponse } from "../core/client.js";
 import { BridgeError, CLIError } from "../core/errors.js";
 import {
 	type DateField,
+	countLabel,
 	outputChanges,
 	outputEntityAction,
 	outputError,
@@ -17,6 +18,7 @@ import {
 import { collectRepeatable, parseIntOption } from "../core/parsers.js";
 import { resolveTaskId, resolveTaskRef } from "../core/short-ids.js";
 import type { OmniFocusClient, TaskCompleteResult, TaskFilter } from "../core/types.js";
+import { printSummary } from "../core/ui/progress.js";
 import { runAction } from "./action.js";
 import { registerNotificationCommands } from "./notification.js";
 import { limitOption, requireConfirm } from "./options/common.js";
@@ -73,11 +75,15 @@ export function registerTaskAdd(parent: Command, client: OmniFocusClient): void 
 					repeatMethod: opts.repeatMethod as string | undefined,
 				}),
 			);
-			ctx.emit(data, (d) => {
-				outputWarnings(d.warnings);
-				outputTaskDetail(d.task, ctx.format);
-				if (d.parent) outputSuccess(`Subtask of: ${d.parent.name} [${d.parent.project}]`);
-			});
+			ctx.emit(
+				data,
+				(d) => {
+					outputWarnings(d.warnings);
+					outputTaskDetail(d.task, ctx.format);
+					if (d.parent) outputSuccess(`Subtask of: ${d.parent.name} [${d.parent.project}]`);
+				},
+				"\n1 task created",
+			);
 		}),
 	);
 }
@@ -120,6 +126,7 @@ export function registerTaskCommands(parent: Command, client: OmniFocusClient): 
 				await client.getTask(resolved.id ?? (ref as string), { includeNotifications: true }),
 			);
 			outputTaskDetail(found, ctx.format);
+			printSummary("\n1 task");
 		}),
 	);
 
@@ -165,7 +172,11 @@ export function registerTaskCommands(parent: Command, client: OmniFocusClient): 
 					incomplete: ctx.opts.incomplete as boolean | undefined,
 				}),
 			);
-			ctx.emit(data, (d) => outputChanges("task", d.task?.name ?? d.id, d.changes));
+			ctx.emit(
+				data,
+				(d) => outputChanges("task", d.task?.name ?? d.id, d.changes),
+				"1 task updated",
+			);
 		}),
 	);
 
@@ -182,6 +193,7 @@ export function registerTaskCommands(parent: Command, client: OmniFocusClient): 
 				ctx.emit(data, (d) => {
 					outputSuccess(`Applied tags to: ${d.name}`);
 					outputSuccess(`  Applied: ${d.applied.join(", ")}`);
+					printSummary(`${countLabel(d.applied.length, "tag")} applied`);
 				});
 			}),
 		);
@@ -195,7 +207,7 @@ export function registerTaskCommands(parent: Command, client: OmniFocusClient): 
 				const data = unwrapBridgeResponse(
 					await client.deleteTask(ref as string, { id: resolved.id, confirm: true }),
 				);
-				ctx.emit(data, (d) => outputEntityAction(d.action, d.name, d.id));
+				ctx.emit(data, (d) => outputEntityAction(d.action, d.name, d.id), "1 task deleted");
 			}),
 		);
 
@@ -244,13 +256,17 @@ function registerMove(parent: Command, client: OmniFocusClient): void {
 			});
 			const data = unwrapBridgeResponse(response);
 
-			ctx.emit(data, (d) => {
-				const fields: DateField[] = [];
-				if (due) fields.push("due");
-				if (defer) fields.push("defer");
-				if (planned) fields.push("planned");
-				outputMoved(d.task, fields);
-			});
+			ctx.emit(
+				data,
+				(d) => {
+					const fields: DateField[] = [];
+					if (due) fields.push("due");
+					if (defer) fields.push("defer");
+					if (planned) fields.push("planned");
+					outputMoved(d.task, fields);
+				},
+				"1 task moved",
+			);
 		}),
 	);
 }
@@ -295,19 +311,19 @@ function registerComplete(parent: Command, client: OmniFocusClient): void {
 			if (refs.length <= 1) {
 				const outcome = await completeOne(refs[0]);
 				if (!outcome.ok) throw outcome.error;
-				ctx.emit(outcome.data, confirm);
+				ctx.emit(outcome.data, confirm, `1 task ${completionLabel(outcome.data)}`);
 				return;
 			}
 
 			// Several references: report every one, then fail if any failed.
 			const results: unknown[] = [];
-			let failed = false;
+			let failed = 0;
 			for (const ref of refs) {
 				const outcome = await completeOne(ref);
 				if (outcome.ok) {
 					results.push({ ref, ok: true, ...outcome.data });
 				} else {
-					failed = true;
+					failed++;
 					const { message, candidates } = outcome.error;
 					results.push({
 						ref,
@@ -318,21 +334,26 @@ function registerComplete(parent: Command, client: OmniFocusClient): void {
 				}
 				if (ctx.format === "human") {
 					if (outcome.ok) confirm(outcome.data);
-					else outputError(outcome.error);
+					else outputError(outcome.error, false);
 				}
 			}
 
 			if (ctx.format === "json") outputJson(results);
+			else {
+				const action = incomplete ? "marked incomplete" : "completed";
+				const failures = failed ? `, ${failed} failed` : "";
+				printSummary(`${countLabel(refs.length - failed, "task")} ${action}${failures}`);
+			}
 
 			if (failed) process.exit(1);
 		}),
 	);
 }
 
+function completionLabel(data: TaskCompleteResult): string {
+	return data.action === "completed" ? "completed" : "marked incomplete";
+}
+
 function confirm(data: TaskCompleteResult): void {
-	outputEntityAction(
-		data.action === "completed" ? "completed" : "marked incomplete",
-		data.name,
-		data.id,
-	);
+	outputEntityAction(completionLabel(data), data.name, data.id);
 }

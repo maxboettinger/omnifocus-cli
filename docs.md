@@ -13,7 +13,7 @@ src/commands  ->  src/core/client.ts  ->  src/core/bridge.ts  ->  src/jxa/bridge
 ```
 
 - `src/index.ts` builds the real client, wraps it in `withProgress()`, calls `buildProgram()` and handles top-level errors.
-- `src/program.ts` exports `buildProgram(client)`. It assembles every command without reading argv, so tests build the real program against a mock client. The version comes from `package.json`.
+- `src/program.ts` exports `buildProgram(client, elapsedMs?)`. It assembles every command without reading argv, so tests build the real program against a mock client. The version comes from `package.json`.
 - The layers are described in `@/src/commands/docs.md`, `@/src/core/docs.md`, `@/src/core/ui/docs.md`, `@/src/jxa/docs.md` and `@/test/docs.md`.
 
 ### Scripts

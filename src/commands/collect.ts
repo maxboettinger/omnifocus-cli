@@ -1,6 +1,12 @@
 import type { Command } from "commander";
 import { unwrapBridgeResponse } from "../core/client.js";
-import { formatDateShort, formatShortId, shortIdColumnWidth } from "../core/output.js";
+import {
+	countLabel,
+	formatDateShort,
+	formatShortId,
+	outputFooter,
+	shortIdColumnWidth,
+} from "../core/output.js";
 import { parseIntOption } from "../core/parsers.js";
 import { assignShortIds } from "../core/short-ids.js";
 import type { CollectedTask, OmniFocusClient } from "../core/types.js";
@@ -24,7 +30,7 @@ export function registerCollectCommand(program: Command, client: OmniFocusClient
 
 function outputCollectedTasks(tasks: CollectedTask[]): void {
 	if (tasks.length === 0) {
-		console.log(dim("No completed tasks found."));
+		outputFooter("No completed tasks found.");
 		return;
 	}
 
@@ -40,5 +46,5 @@ function outputCollectedTasks(tasks: CollectedTask[]): void {
 		if (task.completion_date) parts.push(dim(formatDateShort(task.completion_date)));
 		console.log(parts.join(" "));
 	}
-	console.log(dim(`\n${tasks.length} completed task${tasks.length === 1 ? "" : "s"}`));
+	outputFooter(`\n${countLabel(tasks.length, "completed task")}`);
 }

@@ -39,10 +39,14 @@ export function registerProjectCommands(parent: Command, client: OmniFocusClient
 						...(ctx.opts as Omit<ProjectCreateOptions, "name">),
 					}),
 				);
-				ctx.emit(data, (d) => {
-					outputSuccess(`Created project: ${d.project.name}`);
-					console.log(formatProjectDetail(d.project));
-				});
+				ctx.emit(
+					data,
+					(d) => {
+						outputSuccess(`Created project: ${d.project.name}`);
+						console.log(formatProjectDetail(d.project));
+					},
+					"\n1 project created",
+				);
 			}),
 		);
 
@@ -74,7 +78,7 @@ export function registerProjectCommands(parent: Command, client: OmniFocusClient
 			const data = unwrapBridgeResponse(
 				await client.getProject(ref, { id: ctx.opts.id as string | undefined }),
 			);
-			ctx.emit(data, (d) => console.log(formatProjectDetail(d)));
+			ctx.emit(data, (d) => console.log(formatProjectDetail(d)), "\n1 project");
 		}),
 	);
 
@@ -95,7 +99,11 @@ export function registerProjectCommands(parent: Command, client: OmniFocusClient
 				const data = unwrapBridgeResponse(
 					await client.updateProject({ query: ref, ...(ctx.opts as ProjectUpdateOptions) }),
 				);
-				ctx.emit(data, (d) => outputChanges("project", d.project.name, d.changes));
+				ctx.emit(
+					data,
+					(d) => outputChanges("project", d.project.name, d.changes),
+					"1 project updated",
+				);
 			}),
 		);
 
@@ -107,8 +115,10 @@ export function registerProjectCommands(parent: Command, client: OmniFocusClient
 			const data = unwrapBridgeResponse(
 				await client.renameProject(ref, newName, { id: ctx.opts.id as string | undefined }),
 			);
-			ctx.emit(data, (d) =>
-				outputSuccess(`Renamed project: ${bold(d.oldName)} → ${bold(d.newName)}`),
+			ctx.emit(
+				data,
+				(d) => outputSuccess(`Renamed project: ${bold(d.oldName)} → ${bold(d.newName)}`),
+				"1 project renamed",
 			);
 		}),
 	);
@@ -125,7 +135,7 @@ export function registerProjectCommands(parent: Command, client: OmniFocusClient
 					confirm: true,
 				}),
 			);
-			ctx.emit(data, (d) => outputEntityAction(d.action, d.name));
+			ctx.emit(data, (d) => outputEntityAction(d.action, d.name), "1 project deleted");
 		}),
 	);
 }

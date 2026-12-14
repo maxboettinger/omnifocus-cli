@@ -12,9 +12,8 @@ import { outputError } from "./core/output.js";
 import { withProgress } from "./core/ui/progress.js";
 import { buildProgram } from "./program.js";
 
-// The progress decorator is the only UI concern wired at the entry point:
-// every bridge round-trip gets a stderr spinner in human mode (see ui/progress).
-const program = buildProgram(withProgress(createClient()));
+// Bun's monotonic clock includes startup. Embedded callers can omit timing.
+const program = buildProgram(withProgress(createClient()), () => performance.now());
 
 // Global error handler
 program.exitOverride();

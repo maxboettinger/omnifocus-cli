@@ -1,6 +1,6 @@
 import type { Command } from "commander";
 import { unwrapBridgeResponse } from "../core/client.js";
-import { formatTaskLine, shortIdColumnWidth } from "../core/output.js";
+import { formatTaskLine, outputFooter, shortIdColumnWidth } from "../core/output.js";
 import { parseIntOption } from "../core/parsers.js";
 import { assignShortIds } from "../core/short-ids.js";
 import type { ForecastOptions, OmniFocusClient } from "../core/types.js";
@@ -77,10 +77,8 @@ export function registerForecastCommand(program: Command, client: OmniFocusClien
 					// Summary stats
 					console.log(dim(`Total estimated: ${data.meta.totalEstimatedMinutes} minutes`));
 					const counts = data.meta.counts;
-					console.log(
-						dim(
-							`Tasks: ${counts.overdue} overdue, ${counts.dueToday} due today, ${counts.plannedToday} planned today`,
-						),
+					outputFooter(
+						`Tasks: ${counts.overdue} overdue, ${counts.dueToday} due today, ${counts.plannedToday} planned today`,
 					);
 				});
 			}),

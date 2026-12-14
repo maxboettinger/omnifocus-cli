@@ -159,6 +159,10 @@ Built for both humans and scripts/agents:
   OmniFocus round-trip is in flight and is erased before output appears. It never appears in
   JSON mode (`--json` or piped stdout), under `CI`, or on `TERM=dumb`. The JSON interface is
   for agents and carries no UI chrome.
+- **Elapsed time**: a grey summary below the result pairs the count or outcome with the
+  run time, such as `3 tasks · 423ms` or `1 task completed · 1.2s`. Limit warnings follow
+  the summary. Short errors and empty results include the time on the same line.
+  Timing goes to stderr under the same conditions as the spinner.
 
 ### Tasks
 

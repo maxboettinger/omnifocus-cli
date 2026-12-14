@@ -6,10 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 
-- Interactive commands show elapsed time beside the result count or outcome in grey,
-  such as `3 tasks · 423ms`. JSON and pipes stay unchanged.
+- Interactive commands now show elapsed time alongside the result, for example `3 tasks · 423ms`. JSON and piped output stay unchanged.
+
+### Changed
+
+- The README now includes a read-only quick start, common commands, and links to CI, releases, Homebrew, and the license. The new command guide covers task management, scripting, and bulk edits.
 
 ## [0.3.0] - 2026-12-13
 
@@ -118,7 +123,8 @@ First public release of `of`, a command-line interface for OmniFocus on macOS.
 - Confirmation guard (`--confirm`) on every destructive verb.
 - Actionable errors for missing Automation permission and a missing OmniFocus app.
 
-[Unreleased]: https://github.com/maxboettinger/omnifocus-cli/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/maxboettinger/omnifocus-cli/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/maxboettinger/omnifocus-cli/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/maxboettinger/omnifocus-cli/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/maxboettinger/omnifocus-cli/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/maxboettinger/omnifocus-cli/releases/tag/v0.1.0
